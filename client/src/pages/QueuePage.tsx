@@ -27,7 +27,7 @@ function errorText(error: unknown): string {
 export default function QueuePage({ module }: { module: ListModule }) {
   const { queue } = useParams();
   const [search, setSearch] = useSearchParams();
-  const { role, counts, getToken } = useOutletContext<ShellOutletContext>();
+  const { role, counts, getToken, permissions } = useOutletContext<ShellOutletContext>();
   const validQueue = module === 'clients' || !queue || QUEUES[module].some((entry) => entry.id === queue);
 
   const params = useMemo(() => buildListParams(module, queue, search), [module, queue, search]);
@@ -89,6 +89,7 @@ export default function QueuePage({ module }: { module: ListModule }) {
         <h1>{heading}{queueName ? `: ${queueName}` : ''}</h1>
         {module === 'applications' && canCreateApplication(role) && <Link className="primary-button page-action" to="/applications/new">New application</Link>}
         {module === 'clients' && canCreateClient(role) && <Link className="primary-button page-action" to="/clients/new">Add client</Link>}
+        {module === 'clients' && permissions.includes('clients.import') && <Link className="secondary-button page-action" to="/clients/import">Import CSV</Link>}
       </div>
 
       {module !== 'clients' && (

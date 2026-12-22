@@ -4,6 +4,7 @@ import type { ShellOutletContext } from '../components/shell/AppShell.js';
 import { StatusPill } from '../components/lists/QueueList.js';
 import { AuditPanel } from '../components/records/AuditPanel.js';
 import { LoanActions } from '../components/records/LoanActions.js';
+import { LoanRestructuringPanel } from '../components/records/LoanRestructuringPanel.js';
 import { Card, Facts, LoadState, RecordFrame, useRecord } from '../components/records/RecordFrame.js';
 import { canAccess, canViewAudit } from '../config/navConfig.js';
 import { formatAmount, formatDate, formatDateTime, formatUgx, str } from '../lib/format.js';
@@ -42,6 +43,7 @@ export default function LoanRecord() {
         </Card>
 
         <LoanActions id={id} role={role} status={str(row.status)} getToken={getToken} onDone={() => setVersion((current) => current + 1)} />
+        <LoanRestructuringPanel loanId={id} status={str(row.status)} outstandingPrincipal={Number(row.outstandingPrincipal)} schedule={schedule} role={role} getToken={getToken} refreshKey={version} />
 
         <Card title={`Repayment schedule (${schedule.length})`} wide>
           {schedule.length === 0 ? <p className="note">No schedule yet. It is generated at disbursement.</p> : (

@@ -22,9 +22,16 @@
     "test:watch": "vitest",
     "db:start": "bash scripts/start-db.sh",
     "db:migrate": "tsx server/src/db/migrate.ts",
+    "db:migrate:beta": "node --env-file=.env.beta --import tsx scripts/migrate-beta.ts",
+    "db:seed:beta-test-accounts": "node --env-file=.env.beta scripts/create-beta-test-accounts.mjs",
+    "firebase:seed:beta-test-accounts": "node --env-file=.env.beta scripts/create-beta-test-accounts.mjs --firebase-only",
     "db:check": "tsx server/src/db/check-schema.ts",
     "db:seed": "tsx server/src/db/seed.ts",
-    "db:seed:defaults": "tsx server/src/db/seed-defaults.ts"
+    "db:seed:defaults": "tsx server/src/db/seed-defaults.ts",
+    "build:cloudflare": "node --env-file=.env.beta scripts/check-beta-env.mjs && pnpm run build:server && pnpm exec tsc -p tsconfig.json && pnpm exec vite build --config client/vite.config.ts --mode beta",
+    "build:cloudflare:production": "node node_modules/typescript/bin/tsc -p tsconfig.server.json && node node_modules/typescript/bin/tsc -p tsconfig.json && node node_modules/vite/bin/vite.js build --config client/vite.config.ts --configLoader runner --mode production",
+    "cloudflare:dev": "pnpm run build:cloudflare && npx --yes wrangler@4.177.0 dev",
+    "cloudflare:deploy": "npm run build:cloudflare:production && npm exec --yes --package=wrangler@4.177.0 -- wrangler deploy"
   },
   "dependencies": {
     "@fastify/cors": "^10.0.2",

@@ -20,7 +20,7 @@ async function loadOverdueLoanIds(asOf: Date): Promise<string[] | null> {
        JOIN repayment_schedules s ON s.loan_id = l.id
       WHERE l.status = 'active'
         AND s.status = 'open'
-        AND s.due_on < $1`,
+        AND s.due_on + l.grace_period_days < $1::date`,
     [asOf],
   );
   return result.rows.map((row) => row.id);

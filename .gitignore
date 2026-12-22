@@ -5,6 +5,13 @@ functions/lib/
 .env
 .env.*
 !.env.example
+!.env.beta.example
+.dev.vars*
+.wrangler/
+.wrangler-config/
+.npm-cache/
+.pnpm-store/
+BETA_TEST_LOGINS.local.json
 .firebase/*.cache
 attached_assets/*firebase-adminsdk*.json
 coverage/

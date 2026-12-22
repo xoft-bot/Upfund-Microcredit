@@ -72,7 +72,7 @@ async function readPortfolio(input: NormalizedReportingInput): Promise<ManagerRe
               $5::int AS par30_days, $6::int AS par60_days, $7::int AS par90_days
      ),
      eligible_loans AS (
-       SELECT l.id, l.branch_id, l.outstanding_principal
+       SELECT l.id, l.branch_id, l.outstanding_principal, l.grace_period_days
        FROM loans l, params p
        WHERE (p.branch_id IS NULL OR l.branch_id = p.branch_id)
          AND l.status IN ('disbursed', 'active', 'overdue', 'defaulted')
@@ -82,14 +82,14 @@ async function readPortfolio(input: NormalizedReportingInput): Promise<ManagerRe
        FROM payment_installments pi
        JOIN payments p ON p.id = pi.payment_id, params x
        WHERE p.status = 'posted'
-         AND p.created_at::date <= x.as_of
+         AND (p.created_at AT TIME ZONE 'UTC')::date <= x.as_of
        GROUP BY pi.schedule_id
      ),
      overdue_loans AS (
        SELECT s.loan_id,
-              BOOL_OR(s.due_on <= x.as_of - x.par30_days AND s.principal_due > GREATEST(s.principal_paid, COALESCE(ps.principal_paid, 0))) AS par30,
-              BOOL_OR(s.due_on <= x.as_of - x.par60_days AND s.principal_due > GREATEST(s.principal_paid, COALESCE(ps.principal_paid, 0))) AS par60,
-              BOOL_OR(s.due_on <= x.as_of - x.par90_days AND s.principal_due > GREATEST(s.principal_paid, COALESCE(ps.principal_paid, 0))) AS par90
+              BOOL_OR(s.due_on + l.grace_period_days <= x.as_of - x.par30_days AND s.principal_due > GREATEST(s.principal_paid, COALESCE(ps.principal_paid, 0))) AS par30,
+              BOOL_OR(s.due_on + l.grace_period_days <= x.as_of - x.par60_days AND s.principal_due > GREATEST(s.principal_paid, COALESCE(ps.principal_paid, 0))) AS par60,
+              BOOL_OR(s.due_on + l.grace_period_days <= x.as_of - x.par90_days AND s.principal_due > GREATEST(s.principal_paid, COALESCE(ps.principal_paid, 0))) AS par90
        FROM repayment_schedules s
        JOIN eligible_loans l ON l.id = s.loan_id
        CROSS JOIN params x
@@ -117,7 +117,7 @@ async function readPortfolio(input: NormalizedReportingInput): Promise<ManagerRe
        CROSS JOIN params x
        WHERE (x.branch_id IS NULL OR l.branch_id = x.branch_id)
          AND p.status = 'posted'
-         AND p.created_at::date BETWEEN x.from_date AND x.to_date
+         AND (p.created_at AT TIME ZONE 'UTC')::date BETWEEN x.from_date AND x.to_date
          AND s.due_on BETWEEN x.from_date AND x.to_date
      ),
      disbursements AS (
@@ -126,7 +126,7 @@ async function readPortfolio(input: NormalizedReportingInput): Promise<ManagerRe
        JOIN loans l ON l.id = d.loan_id
        CROSS JOIN params x
        WHERE (x.branch_id IS NULL OR l.branch_id = x.branch_id)
-         AND d.created_at::date BETWEEN x.from_date AND x.to_date
+         AND (d.created_at AT TIME ZONE 'UTC')::date BETWEEN x.from_date AND x.to_date
      )
      SELECT
        COALESCE(SUM(l.outstanding_principal), 0) AS portfolio_outstanding,
@@ -183,7 +183,7 @@ async function readCollections(input: NormalizedReportingInput): Promise<{
   collectionBreakdown: CollectionBreakdown[];
 }> {
   const result = await pool.query<CollectionRow>(
-    `SELECT f.captured_at::date AS collection_date,
+    `SELECT (f.captured_at AT TIME ZONE 'UTC')::date AS collection_date,
             f.branch_id,
             b.name AS branch_name,
             f.collector_id,
@@ -198,10 +198,10 @@ async function readCollections(input: NormalizedReportingInput): Promise<{
        LEFT JOIN users u ON u.id = f.collector_id
        LEFT JOIN payments p ON p.id = f.payment_id
       WHERE ($1::uuid IS NULL OR f.branch_id = $1)
-        AND f.captured_at::date BETWEEN $2::date AND $3::date
-      GROUP BY f.captured_at::date, f.branch_id, b.name, f.collector_id, u.display_name,
+        AND (f.captured_at AT TIME ZONE 'UTC')::date BETWEEN $2::date AND $3::date
+      GROUP BY (f.captured_at AT TIME ZONE 'UTC')::date, f.branch_id, b.name, f.collector_id, u.display_name,
                COALESCE(f.payment_method, p.method, 'manual')
-      ORDER BY f.captured_at::date ASC, b.name ASC, collector_name ASC NULLS LAST, payment_method ASC`,
+      ORDER BY (f.captured_at AT TIME ZONE 'UTC')::date ASC, b.name ASC, collector_name ASC NULLS LAST, payment_method ASC`,
     [input.branchId, input.from, input.to],
   );
   const daily = new Map<string, DailyCollectionSummary>();
@@ -258,7 +258,7 @@ async function readBranchPerformance(input: NormalizedReportingInput): Promise<B
      disbursement_rollup AS (
        SELECT l.branch_id, COUNT(*) AS disbursement_count, COALESCE(SUM(d.amount), 0) AS disbursement_amount
        FROM loan_disbursements d JOIN loans l ON l.id = d.loan_id
-       WHERE d.created_at::date BETWEEN $2::date AND $3::date
+       WHERE (d.created_at AT TIME ZONE 'UTC')::date BETWEEN $2::date AND $3::date
        GROUP BY l.branch_id
      ),
      collection_rollup AS (
@@ -266,7 +266,7 @@ async function readBranchPerformance(input: NormalizedReportingInput): Promise<B
               COALESCE(SUM(f.amount) FILTER (WHERE f.status IN ('verified', 'posted')), 0) AS reconciled_collections,
               COALESCE(SUM(f.amount) FILTER (WHERE f.status = 'pending_reconciliation'), 0) AS pending_collections
        FROM field_collection_records f
-       WHERE f.captured_at::date BETWEEN $2::date AND $3::date
+       WHERE (f.captured_at AT TIME ZONE 'UTC')::date BETWEEN $2::date AND $3::date
        GROUP BY f.branch_id
      ),
      reconciliation_rollup AS (
@@ -296,7 +296,7 @@ async function readBranchPerformance(input: NormalizedReportingInput): Promise<B
        JOIN repayment_schedules s ON s.id = pi.schedule_id
        JOIN loans l ON l.id = p.loan_id
        WHERE p.status = 'posted'
-         AND p.created_at::date BETWEEN $2::date AND $3::date
+         AND (p.created_at AT TIME ZONE 'UTC')::date BETWEEN $2::date AND $3::date
          AND s.due_on BETWEEN $2::date AND $3::date
        GROUP BY l.branch_id
      )
@@ -346,7 +346,7 @@ async function readAllocations(input: NormalizedReportingInput): Promise<Reporti
        FROM payments p
        WHERE ($1::uuid IS NULL OR p.branch_id = $1)
          AND p.status = 'posted'
-         AND p.created_at::date BETWEEN $2::date AND $3::date
+         AND (p.created_at AT TIME ZONE 'UTC')::date BETWEEN $2::date AND $3::date
      )
      SELECT
        COALESCE(SUM(amount), 0) AS posted_amount,
@@ -390,7 +390,7 @@ async function readOpenReconciliations(input: NormalizedReportingInput): Promise
     submitted_by: string;
     submitted_by_name: string | null;
   }>(
-    `SELECT r.id, r.batch_reference, r.branch_id, b.name AS branch_name, r.created_at::date AS collection_date,
+    `SELECT r.id, r.batch_reference, r.branch_id, b.name AS branch_name, (r.created_at AT TIME ZONE 'UTC')::date AS collection_date,
             r.expected_amount, r.recorded_amount, r.submitted_amount, r.variance, r.status,
             r.submitted_by, u.display_name AS submitted_by_name
        FROM reconciliations r
@@ -398,7 +398,7 @@ async function readOpenReconciliations(input: NormalizedReportingInput): Promise
        JOIN users u ON u.id = r.submitted_by
       WHERE ($1::uuid IS NULL OR r.branch_id = $1)
         AND r.status IN ('pending', 'variance')
-        AND r.created_at::date <= $2::date
+        AND (r.created_at AT TIME ZONE 'UTC')::date <= $2::date
       ORDER BY r.created_at ASC, r.id ASC`,
     [input.branchId, input.asOf],
   );

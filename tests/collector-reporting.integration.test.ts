@@ -116,7 +116,7 @@ suite('Collector reporting read models', () => {
     });
     expect(snapshot.routes).toEqual([expect.objectContaining({ routeCode: 'ROUTE-A', assignedClientCount: 2, targetAmount: 1_150, actualAmount: 300, pendingAmount: 100, progressPercent: 26.09 })]);
     expect(snapshot.assignedClientSchedules).toEqual([expect.objectContaining({ clientId: assignedToday.clientId, amountDue: 1_150 })]);
-    expect(snapshot.overdueWatchlist).toEqual([expect.objectContaining({ clientId: assignedOverdue.clientId, overdueAmount: 2_150, daysOverdue: 10 })]);
+    expect(snapshot.overdueWatchlist).toEqual([expect.objectContaining({ clientId: assignedOverdue.clientId, overdueAmount: 2_150, daysOverdue: 4 })]);
     expect(snapshot.assignedClientSchedules.some((row) => row.clientId === unassigned.clientId)).toBe(false);
     expect(snapshot.overdueWatchlist.some((row) => row.clientId === unassigned.clientId || row.clientId === otherBranch.clientId)).toBe(false);
     expect(snapshot.paymentMethods).toEqual(expect.arrayContaining([

@@ -16,9 +16,8 @@ const ERROR_STATUS: Record<string, number> = {
 // admin/manager, accountantReporting.ts's /reports/accountant is admin/accountant) —
 // anyone who can view PAR should be able to see what window it's computed over.
 const READ_ROLES = ['admin', 'manager', 'accountant'] as const;
-// Write is narrower, per HANDOFF_6 §3 ("RBAC-gated to accountant") — accounting owns
-// the policy, admin keeps platform-level override. Manager does not get write access.
-const WRITE_ROLES = ['admin', 'accountant'] as const;
+// Only administrators can change the organization-wide reporting policy.
+const WRITE_ROLES = ['admin'] as const;
 
 export function registerParThresholdConfigRoutes(app: FastifyInstance, verifier?: TokenVerifier, resolveUser?: UserResolver): void {
   app.get('/api/v1/reporting/par-thresholds', {

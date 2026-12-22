@@ -87,7 +87,7 @@ async function readTargetProgress(input: NormalizedCollectorInput): Promise<{ ta
                FROM active_assignments a
                JOIN loans l ON l.client_id = a.client_id AND l.branch_id = a.branch_id
                JOIN repayment_schedules s ON s.loan_id = l.id
-              WHERE s.due_on < $3::date
+              WHERE s.due_on + l.grace_period_days < $3::date
                 AND s.status = 'open'
                 AND s.principal_due + s.penalty_due + s.interest_due
                     > s.principal_paid + s.penalty_paid + s.interest_paid) AS overdue_client_count,
@@ -171,7 +171,7 @@ async function readSchedules(input: NormalizedCollectorInput): Promise<Collector
 
 async function readOverdueWatchlist(input: NormalizedCollectorInput): Promise<CollectorOverdueAccount[]> {
   const result = await pool.query<{
-    client_id: string; client_name: string; loan_id: string; oldest_due_on: Date; overdue_amount: string; route_code: string;
+    client_id: string; client_name: string; loan_id: string; oldest_due_on: Date; overdue_amount: string; route_code: string; grace_period_days: number;
   }>(
     `WITH active_assignments AS (
        SELECT DISTINCT ON (ca.client_id)
@@ -186,22 +186,22 @@ async function readOverdueWatchlist(input: NormalizedCollectorInput): Promise<Co
      SELECT c.id AS client_id, c.display_name AS client_name, l.id AS loan_id,
             MIN(s.due_on) AS oldest_due_on,
             SUM(GREATEST(s.principal_due + s.penalty_due + s.interest_due - s.principal_paid - s.penalty_paid - s.interest_paid, 0)) AS overdue_amount,
-            a.route_code
+            a.route_code, l.grace_period_days
        FROM active_assignments a
        JOIN clients c ON c.id = a.client_id
        JOIN loans l ON l.client_id = c.id AND l.branch_id = a.branch_id
        JOIN repayment_schedules s ON s.loan_id = l.id
-      WHERE s.due_on < $3::date
+      WHERE s.due_on + l.grace_period_days < $3::date
         AND s.status = 'open'
         AND s.principal_due + s.penalty_due + s.interest_due
             > s.principal_paid + s.penalty_paid + s.interest_paid
-      GROUP BY c.id, c.display_name, l.id, a.route_code
+      GROUP BY c.id, c.display_name, l.id, a.route_code, l.grace_period_days
       ORDER BY oldest_due_on ASC, c.display_name ASC`,
     [input.collectorId, input.branchId, input.asOf],
   );
   return result.rows.map((row) => {
     const oldestDueOn = dayString(row.oldest_due_on);
-    const daysOverdue = Math.max(0, Math.floor((Date.parse(`${input.asOf}T00:00:00.000Z`) - Date.parse(`${oldestDueOn}T00:00:00.000Z`)) / 86_400_000));
+    const daysOverdue = Math.max(0, Math.floor((Date.parse(`${input.asOf}T00:00:00.000Z`) - Date.parse(`${oldestDueOn}T00:00:00.000Z`)) / 86_400_000) - row.grace_period_days);
     return { clientId: row.client_id, clientName: row.client_name, loanId: row.loan_id, oldestDueOn, daysOverdue, overdueAmount: toNumber(row.overdue_amount), routeCode: row.route_code };
   });
 }

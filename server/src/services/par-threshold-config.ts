@@ -5,9 +5,8 @@ import { clearReportingCache } from './reporting-cache.js';
  * Read/update path for the PAR30/60/90 threshold windows used by reporting.ts's
  * readPortfolio(). Scaffolding for HANDOFF_6 §3: the table is seeded with the same
  * 30/60/90 values reporting.ts always hardcoded, so this alone changes no numbers —
- * only an explicit update (accountant/admin, via the route guard) does. Per HANDOFF
- * rule 5 ("no new PAR definition in the UI without accounting sign-off"), nothing in
- * this codebase writes a non-default value here on its own.
+ * only an explicit admin update, via the route guard, changes them. Every update
+ * is attributed to the actor and recorded in the audit log.
  */
 
 export interface ParThresholdConfig {

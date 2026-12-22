@@ -36,7 +36,7 @@ suite('PostgreSQL Stage 1 certification', () => {
     try {
       await client.query('BEGIN');
       await client.query(`INSERT INTO ledger_transactions (id, source_type, source_id, idempotency_key, correlation_id, posted_by, description) VALUES ($1, 'test', $1, $2, $1, $3, 'unbalanced')`, [transactionId, `unbalanced-${transactionId}`, userId]);
-      await client.query(`INSERT INTO ledger_entries (transaction_id, account_code, side, amount) VALUES ($1, 'cash', 'debit', 100)`, [transactionId]);
+      await client.query(`INSERT INTO ledger_entries (transaction_id, account_code, side, amount) VALUES ($1, 'stage1.debit', 'debit', 100)`, [transactionId]);
       await expect(client.query('COMMIT')).rejects.toThrow(/unbalanced/);
       await client.query('ROLLBACK');
     } finally {
@@ -46,7 +46,7 @@ suite('PostgreSQL Stage 1 certification', () => {
 
   it('rejects updates and deletes on ledger history', async () => {
     const transactionId = randomUUID();
-    const posted = await postLedgerTransaction({ actorUserId: userId, sourceType: 'test', sourceId: transactionId, idempotencyKey: `append-only-${transactionId}`, description: 'append-only test', lines: [{ accountCode: 'cash', side: 'debit', amount: 10 }, { accountCode: 'equity', side: 'credit', amount: 10 }] });
+    const posted = await postLedgerTransaction({ actorUserId: userId, sourceType: 'test', sourceId: transactionId, idempotencyKey: `append-only-${transactionId}`, description: 'append-only test', lines: [{ accountCode: 'stage1.debit', side: 'debit', amount: 10 }, { accountCode: 'stage1.credit', side: 'credit', amount: 10 }] });
     await expect(pool!.query('UPDATE ledger_transactions SET description = $1 WHERE id = $2', ['tampered', posted.transactionId])).rejects.toThrow(/append-only/);
     await expect(pool!.query('DELETE FROM ledger_transactions WHERE id = $1', [posted.transactionId])).rejects.toThrow(/append-only/);
   });
@@ -54,7 +54,7 @@ suite('PostgreSQL Stage 1 certification', () => {
   it('resolves concurrent duplicate idempotency submissions to one transaction', async () => {
     const key = `concurrent-${randomUUID()}`;
     const source = randomUUID();
-    const input = { actorUserId: userId, sourceType: 'test', sourceId: source, idempotencyKey: key, description: 'concurrent idempotency test', lines: [{ accountCode: 'cash', side: 'debit' as const, amount: 25 }, { accountCode: 'equity', side: 'credit' as const, amount: 25 }] };
+    const input = { actorUserId: userId, sourceType: 'test', sourceId: source, idempotencyKey: key, description: 'concurrent idempotency test', lines: [{ accountCode: 'stage1.debit', side: 'debit' as const, amount: 25 }, { accountCode: 'stage1.credit', side: 'credit' as const, amount: 25 }] };
     const results = await Promise.all([postLedgerTransaction(input), postLedgerTransaction(input), postLedgerTransaction(input)]);
     expect(new Set(results.map((result) => result.transactionId)).size).toBe(1);
     expect(results.filter((result) => result.created)).toHaveLength(1);

@@ -48,7 +48,7 @@ async function readJournalEntries(input: ReturnType<typeof normalizeReportingInp
        LEFT JOIN loan_disbursements d ON lt.source_type = 'loan_disbursement' AND (d.id = lt.source_id OR d.loan_id = lt.source_id)
        LEFT JOIN loans l ON l.id = COALESCE(p.loan_id, d.loan_id)
        LEFT JOIN branches b ON b.id = COALESCE(p.branch_id, r.branch_id, l.branch_id)
-       WHERE lt.posted_at::date BETWEEN $2::date AND $3::date
+       WHERE (lt.posted_at AT TIME ZONE 'UTC')::date BETWEEN $2::date AND $3::date
          AND ($1::uuid IS NULL OR COALESCE(p.branch_id, r.branch_id, l.branch_id) = $1)
      )
      SELECT st.*, le.id AS entry_id, le.account_code, le.side, le.amount, le.currency,
@@ -102,7 +102,7 @@ async function readTrialBalance(input: ReturnType<typeof normalizeReportingInput
        LEFT JOIN reconciliations r ON lt.source_type = 'reconciliation_batch' AND r.id = lt.source_id
        LEFT JOIN loan_disbursements d ON lt.source_type = 'loan_disbursement' AND (d.id = lt.source_id OR d.loan_id = lt.source_id)
        LEFT JOIN loans l ON l.id = COALESCE(p.loan_id, d.loan_id)
-       WHERE lt.posted_at::date BETWEEN $2::date AND $3::date
+       WHERE (lt.posted_at AT TIME ZONE 'UTC')::date BETWEEN $2::date AND $3::date
          AND ($1::uuid IS NULL OR COALESCE(p.branch_id, r.branch_id, l.branch_id) = $1)
      )
      SELECT le.account_code,
@@ -140,7 +140,7 @@ async function readWaterfallAllocations(input: ReturnType<typeof normalizeReport
        JOIN branches b ON b.id = p.branch_id
       WHERE p.status = 'posted'
         AND ($1::uuid IS NULL OR p.branch_id = $1)
-        AND p.created_at::date BETWEEN $2::date AND $3::date
+        AND (p.created_at AT TIME ZONE 'UTC')::date BETWEEN $2::date AND $3::date
       ORDER BY p.created_at ASC, p.id ASC`,
     [input.branchId, input.from, input.to],
   );
@@ -197,7 +197,7 @@ async function readReconciliationAudit(input: ReturnType<typeof normalizeReporti
     audit_at: Date | null;
   }>(
     `SELECT r.id AS reconciliation_id, r.batch_reference, r.branch_id, b.name AS branch_name,
-            r.created_at::date AS collection_date, r.expected_amount, r.recorded_amount,
+            (r.created_at AT TIME ZONE 'UTC')::date AS collection_date, r.expected_amount, r.recorded_amount,
             r.submitted_amount, r.variance, r.status, r.submitted_by,
             submitter.display_name AS submitted_by_name, r.reviewed_by,
             reviewer.display_name AS reviewed_by_name, r.reviewed_at, r.decision_reason,
@@ -216,7 +216,7 @@ async function readReconciliationAudit(input: ReturnType<typeof normalizeReporti
           LIMIT 1
        ) audit ON true
       WHERE ($1::uuid IS NULL OR r.branch_id = $1)
-        AND r.created_at::date BETWEEN $2::date AND $3::date
+        AND (r.created_at AT TIME ZONE 'UTC')::date BETWEEN $2::date AND $3::date
         AND r.variance <> 0
       ORDER BY r.created_at ASC, r.id ASC`,
     [input.branchId, input.from, input.to],

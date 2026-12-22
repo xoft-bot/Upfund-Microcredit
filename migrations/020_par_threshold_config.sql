@@ -4,7 +4,7 @@ BEGIN;
 -- been hardcoded and were never accounting-approved (HANDOFF rule 5). This table makes the
 -- threshold configurable and auditable, but is seeded with the SAME values already hardcoded
 -- in reporting.ts (30/60/90) so this migration alone changes no visible numbers. Only an
--- explicit PATCH /api/v1/reporting/par-thresholds call (accountant/admin only) changes them.
+-- explicit PATCH /api/v1/reporting/par-thresholds call by an administrator changes them.
 --
 -- Singleton pattern (id fixed to 1, CHECK enforces exactly one row) rather than per-branch:
 -- PAR windows are a single accounting policy, not a branch-level choice.

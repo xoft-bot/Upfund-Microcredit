@@ -1,6 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type admin from 'firebase-admin';
-import { createConfiguredTokenVerifier } from '../config/firebaseAdmin.js';
 import type { Actor, UserRole } from '../../../shared/contracts.js';
 import { SYSTEM_VERSION } from '../../../shared/version.js';
 import { pool } from '../db.js';
@@ -22,7 +21,13 @@ export interface AuthenticatedUser {
 }
 export type UserResolver = (firebaseUid: string, email?: string) => Promise<AuthenticatedUser | null>;
 
-export function createTokenVerifier(): TokenVerifier { return createConfiguredTokenVerifier(); }
+let configuredTokenVerifier: Promise<TokenVerifier> | undefined;
+export async function verifyWithConfiguredTokenVerifier(token: string): Promise<admin.auth.DecodedIdToken> {
+  configuredTokenVerifier ??= import('../config/firebaseAdmin.js').then((module) => module.createConfiguredTokenVerifier());
+  return (await configuredTokenVerifier)(token);
+}
+
+export function createTokenVerifier(): TokenVerifier { return verifyWithConfiguredTokenVerifier; }
 
 export async function resolveDatabaseUser(firebaseUid: string, _email?: string): Promise<AuthenticatedUser | null> {
   // SECURITY: match strictly on firebase_uid (NOT NULL UNIQUE, set once at
@@ -83,7 +88,11 @@ export function authMiddleware(
       const decoded = await verifier(header.slice('Bearer '.length));
       firebaseUid = decoded.uid;
       email = decoded.email;
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && error.message === 'FIREBASE_AUTH_SERVICE_UNAVAILABLE') {
+        const unavailable = Object.assign(new Error('Authentication verification is temporarily unavailable'), { statusCode: 503, code: 'AUTH_VERIFICATION_UNAVAILABLE' });
+        throw unavailable;
+      }
       await reply.code(401).send({ ok: false, error: { code: 'UNAUTHENTICATED', message: 'Invalid authentication token' }, version: SYSTEM_VERSION });
       return;
     }

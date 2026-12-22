@@ -3,6 +3,7 @@ import { Link, useOutletContext, useParams } from 'react-router-dom';
 import type { ShellOutletContext } from '../components/shell/AppShell.js';
 import { ApplicationActions } from '../components/records/ApplicationActions.js';
 import { AuditPanel } from '../components/records/AuditPanel.js';
+import { ApplicationSecurityPanel } from '../components/records/ApplicationSecurityPanel.js';
 import { Card, Facts, LoadState, RecordFrame, useRecord } from '../components/records/RecordFrame.js';
 import { canAccess, canViewAudit } from '../config/navConfig.js';
 import { formatDateTime, formatUgx, humanize, str } from '../lib/format.js';
@@ -60,6 +61,7 @@ export default function ApplicationRecord() {
           )}
         </Card>
         {canViewAudit(role) && <AuditPanel entityId={id} getToken={getToken} version={version} />}
+        <ApplicationSecurityPanel applicationId={id} applicationStatus={str(row.status)} role={role} getToken={getToken} refreshKey={version} />
         <Card title="Actions" wide>
           <ApplicationActions id={id} status={str(row.status)} permissions={permissions} getToken={getToken} onDone={() => setVersion((current) => current + 1)} isCreatedByActiveUser={isCreatedByActiveUser} />
         </Card>

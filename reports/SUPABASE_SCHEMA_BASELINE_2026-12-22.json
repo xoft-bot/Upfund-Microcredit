@@ -1,0 +1,6274 @@
+{
+  "capturedAt": "2026-12-22T17:46:24.452Z",
+  "project": {
+    "ref": "hpwzlichqpugkjjtaprn",
+    "name": "UPFUND microcredit",
+    "status": "ACTIVE_HEALTHY",
+    "postgresVersion": "17.12.0.002",
+    "region": "eu-west-1"
+  },
+  "migrationHistory": [
+    {
+      "version": "20261210221246",
+      "name": "upfund_001_stage1_core"
+    },
+    {
+      "version": "20261210221254",
+      "name": "upfund_002_stage2_credit_reconciliation"
+    },
+    {
+      "version": "20261210221303",
+      "name": "upfund_003_stage2_payment_posting"
+    },
+    {
+      "version": "20261210221310",
+      "name": "upfund_004_collection_pool"
+    },
+    {
+      "version": "20261210221317",
+      "name": "upfund_005_field_collection_sources"
+    },
+    {
+      "version": "20261210221325",
+      "name": "upfund_006_task3_waterfall_and_offline_sync"
+    },
+    {
+      "version": "20261210221333",
+      "name": "upfund_007_task3_legacy_charge_backfill"
+    },
+    {
+      "version": "20261210221342",
+      "name": "upfund_008_task5_portals_and_lifecycle"
+    },
+    {
+      "version": "20261210221349",
+      "name": "upfund_009_reconciliation_controls"
+    },
+    {
+      "version": "20261210221356",
+      "name": "upfund_010_reporting_read_models"
+    },
+    {
+      "version": "20261210221404",
+      "name": "upfund_011_accountant_portal_permission"
+    },
+    {
+      "version": "20261210221410",
+      "name": "upfund_012_accountant_reporting_indexes"
+    },
+    {
+      "version": "20261210221418",
+      "name": "upfund_013_collector_assignments"
+    },
+    {
+      "version": "20261210221425",
+      "name": "upfund_014_controlled_underwriting_timeline"
+    },
+    {
+      "version": "20261210221434",
+      "name": "upfund_015_enable_rls"
+    },
+    {
+      "version": "20261210223314",
+      "name": "upfund_016_loan_product_repayment_terms"
+    },
+    {
+      "version": "20261210223325",
+      "name": "upfund_017_audit_events_branch_scope"
+    },
+    {
+      "version": "20261210223334",
+      "name": "upfund_018_reconciliation_posting_idempotency"
+    },
+    {
+      "version": "20261210223344",
+      "name": "upfund_019_payment_installment_attribution"
+    },
+    {
+      "version": "20261210223353",
+      "name": "upfund_020_par_threshold_config"
+    },
+    {
+      "version": "20261210224021",
+      "name": "upfund_021_rls_gap_schema_migrations"
+    },
+    {
+      "version": "20261210224033",
+      "name": "upfund_022_seed_initial_loan_products"
+    }
+  ],
+  "schemas": [
+    {
+      "schema_name": "auth",
+      "owner": "supabase_admin"
+    },
+    {
+      "schema_name": "extensions",
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "graphql",
+      "owner": "supabase_admin"
+    },
+    {
+      "schema_name": "graphql_public",
+      "owner": "supabase_admin"
+    },
+    {
+      "schema_name": "public",
+      "owner": "pg_database_owner"
+    },
+    {
+      "schema_name": "realtime",
+      "owner": "supabase_admin"
+    },
+    {
+      "schema_name": "storage",
+      "owner": "supabase_admin"
+    },
+    {
+      "schema_name": "supabase_migrations",
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "vault",
+      "owner": "supabase_admin"
+    }
+  ],
+  "publicTables": [
+    {
+      "name": "public.schema_migrations",
+      "rls_enabled": true,
+      "rows": 22,
+      "columns": [
+        {
+          "name": "filename",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "applied_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "now()"
+        }
+      ],
+      "primary_keys": [
+        "filename"
+      ]
+    },
+    {
+      "name": "public.branches",
+      "rls_enabled": true,
+      "rows": 1,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "code",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable",
+            "unique"
+          ]
+        },
+        {
+          "name": "name",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "created_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "now()"
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "loan_applications_branch_id_fkey",
+          "source_table": "public.loan_applications",
+          "source_columns": [
+            "branch_id"
+          ],
+          "target_table": "public.branches",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "loans_branch_id_fkey",
+          "source_table": "public.loans",
+          "source_columns": [
+            "branch_id"
+          ],
+          "target_table": "public.branches",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "payments_branch_id_fkey",
+          "source_table": "public.payments",
+          "source_columns": [
+            "branch_id"
+          ],
+          "target_table": "public.branches",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "capital_pools_branch_id_fkey",
+          "source_table": "public.capital_pools",
+          "source_columns": [
+            "branch_id"
+          ],
+          "target_table": "public.branches",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "users_branch_id_fkey",
+          "source_table": "public.users",
+          "source_columns": [
+            "branch_id"
+          ],
+          "target_table": "public.branches",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "field_collection_records_branch_id_fkey",
+          "source_table": "public.field_collection_records",
+          "source_columns": [
+            "branch_id"
+          ],
+          "target_table": "public.branches",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "reconciliations_branch_id_fkey",
+          "source_table": "public.reconciliations",
+          "source_columns": [
+            "branch_id"
+          ],
+          "target_table": "public.branches",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "collector_assignments_branch_id_fkey",
+          "source_table": "public.collector_assignments",
+          "source_columns": [
+            "branch_id"
+          ],
+          "target_table": "public.branches",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "overpayment_holdings_branch_id_fkey",
+          "source_table": "public.overpayment_holdings",
+          "source_columns": [
+            "branch_id"
+          ],
+          "target_table": "public.branches",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "audit_events_branch_id_fkey",
+          "source_table": "public.audit_events",
+          "source_columns": [
+            "branch_id"
+          ],
+          "target_table": "public.branches",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "clients_branch_id_fkey",
+          "source_table": "public.clients",
+          "source_columns": [
+            "branch_id"
+          ],
+          "target_table": "public.branches",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.roles",
+      "rls_enabled": true,
+      "rows": 7,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "code",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable",
+            "unique"
+          ]
+        },
+        {
+          "name": "name",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable"
+          ]
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "role_permissions_role_id_fkey",
+          "source_table": "public.role_permissions",
+          "source_columns": [
+            "role_id"
+          ],
+          "target_table": "public.roles",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "users_role_id_fkey",
+          "source_table": "public.users",
+          "source_columns": [
+            "role_id"
+          ],
+          "target_table": "public.roles",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.permissions",
+      "rls_enabled": true,
+      "rows": 18,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "code",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable",
+            "unique"
+          ]
+        },
+        {
+          "name": "name",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable"
+          ]
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "role_permissions_permission_id_fkey",
+          "source_table": "public.role_permissions",
+          "source_columns": [
+            "permission_id"
+          ],
+          "target_table": "public.permissions",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.users",
+      "rls_enabled": true,
+      "rows": 7,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "firebase_uid",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable",
+            "unique"
+          ]
+        },
+        {
+          "name": "email",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "nullable",
+            "updatable",
+            "unique"
+          ]
+        },
+        {
+          "name": "display_name",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "status",
+          "data_type": "USER-DEFINED",
+          "format": "user_status",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "'active'::user_status",
+          "enums": [
+            "active",
+            "disabled"
+          ]
+        },
+        {
+          "name": "role_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "branch_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "created_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "now()"
+        },
+        {
+          "name": "updated_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "now()"
+        },
+        {
+          "name": "client_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "kyc_records_reviewed_by_fkey",
+          "source_table": "public.kyc_records",
+          "source_columns": [
+            "reviewed_by"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "par_threshold_config_updated_by_fkey",
+          "source_table": "public.par_threshold_config",
+          "source_columns": [
+            "updated_by"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "application_transition_history_actor_user_id_fkey",
+          "source_table": "public.application_transition_history",
+          "source_columns": [
+            "actor_user_id"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "collector_assignments_officer_id_fkey",
+          "source_table": "public.collector_assignments",
+          "source_columns": [
+            "officer_id"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "users_role_id_fkey",
+          "source_table": "public.users",
+          "source_columns": [
+            "role_id"
+          ],
+          "target_table": "public.roles",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "users_branch_id_fkey",
+          "source_table": "public.users",
+          "source_columns": [
+            "branch_id"
+          ],
+          "target_table": "public.branches",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "loan_applications_created_by_fkey",
+          "source_table": "public.loan_applications",
+          "source_columns": [
+            "created_by"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "payments_recorded_by_fkey",
+          "source_table": "public.payments",
+          "source_columns": [
+            "recorded_by"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "ledger_transactions_posted_by_fkey",
+          "source_table": "public.ledger_transactions",
+          "source_columns": [
+            "posted_by"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "loan_disbursements_posted_by_fkey",
+          "source_table": "public.loan_disbursements",
+          "source_columns": [
+            "posted_by"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "users_client_id_fkey",
+          "source_table": "public.users",
+          "source_columns": [
+            "client_id"
+          ],
+          "target_table": "public.clients",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "field_collection_records_collector_id_fkey",
+          "source_table": "public.field_collection_records",
+          "source_columns": [
+            "collector_id"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "allocation_policies_approved_by_fkey",
+          "source_table": "public.allocation_policies",
+          "source_columns": [
+            "approved_by"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "reconciliations_reviewed_by_fkey",
+          "source_table": "public.reconciliations",
+          "source_columns": [
+            "reviewed_by"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "reconciliations_submitted_by_fkey",
+          "source_table": "public.reconciliations",
+          "source_columns": [
+            "submitted_by"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "loan_applications_approved_by_fkey",
+          "source_table": "public.loan_applications",
+          "source_columns": [
+            "approved_by"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "risk_assessments_assessed_by_fkey",
+          "source_table": "public.risk_assessments",
+          "source_columns": [
+            "assessed_by"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "audit_events_actor_user_id_fkey",
+          "source_table": "public.audit_events",
+          "source_columns": [
+            "actor_user_id"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.role_permissions",
+      "rls_enabled": true,
+      "rows": 50,
+      "columns": [
+        {
+          "name": "role_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "permission_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        }
+      ],
+      "primary_keys": [
+        "role_id",
+        "permission_id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "role_permissions_permission_id_fkey",
+          "source_table": "public.role_permissions",
+          "source_columns": [
+            "permission_id"
+          ],
+          "target_table": "public.permissions",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "role_permissions_role_id_fkey",
+          "source_table": "public.role_permissions",
+          "source_columns": [
+            "role_id"
+          ],
+          "target_table": "public.roles",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.clients",
+      "rls_enabled": true,
+      "rows": 1,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "branch_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "external_ref",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable",
+            "unique"
+          ]
+        },
+        {
+          "name": "display_name",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "created_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "now()"
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "field_collection_records_client_id_fkey",
+          "source_table": "public.field_collection_records",
+          "source_columns": [
+            "client_id"
+          ],
+          "target_table": "public.clients",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "kyc_records_client_id_fkey",
+          "source_table": "public.kyc_records",
+          "source_columns": [
+            "client_id"
+          ],
+          "target_table": "public.clients",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "clients_branch_id_fkey",
+          "source_table": "public.clients",
+          "source_columns": [
+            "branch_id"
+          ],
+          "target_table": "public.branches",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "loan_applications_client_id_fkey",
+          "source_table": "public.loan_applications",
+          "source_columns": [
+            "client_id"
+          ],
+          "target_table": "public.clients",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "loans_client_id_fkey",
+          "source_table": "public.loans",
+          "source_columns": [
+            "client_id"
+          ],
+          "target_table": "public.clients",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "users_client_id_fkey",
+          "source_table": "public.users",
+          "source_columns": [
+            "client_id"
+          ],
+          "target_table": "public.clients",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "collector_assignments_client_id_fkey",
+          "source_table": "public.collector_assignments",
+          "source_columns": [
+            "client_id"
+          ],
+          "target_table": "public.clients",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "businesses_client_id_fkey",
+          "source_table": "public.businesses",
+          "source_columns": [
+            "client_id"
+          ],
+          "target_table": "public.clients",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.loan_products",
+      "rls_enabled": true,
+      "rows": 3,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "code",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable",
+            "unique"
+          ]
+        },
+        {
+          "name": "name",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "currency",
+          "data_type": "character",
+          "format": "bpchar",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "'UGX'::bpchar"
+        },
+        {
+          "name": "active",
+          "data_type": "boolean",
+          "format": "bool",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "true"
+        },
+        {
+          "name": "created_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "now()"
+        },
+        {
+          "name": "annual_rate_percent",
+          "data_type": "numeric",
+          "format": "numeric",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "0",
+          "check": "annual_rate_percent >= 0::numeric"
+        },
+        {
+          "name": "installments",
+          "data_type": "integer",
+          "format": "int4",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "1",
+          "check": "installments > 0"
+        },
+        {
+          "name": "repayment_cycle",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "'monthly'::text",
+          "check": "repayment_cycle = ANY (ARRAY['monthly'::text, 'biweekly'::text])"
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "loan_applications_product_id_fkey",
+          "source_table": "public.loan_applications",
+          "source_columns": [
+            "product_id"
+          ],
+          "target_table": "public.loan_products",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.loan_applications",
+      "rls_enabled": true,
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "client_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "product_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "branch_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "status",
+          "data_type": "USER-DEFINED",
+          "format": "application_status",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "'draft'::application_status",
+          "enums": [
+            "draft",
+            "submitted",
+            "kyc_verified",
+            "risk_assessed",
+            "approved",
+            "rejected"
+          ]
+        },
+        {
+          "name": "requested_amount",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "check": "requested_amount > 0"
+        },
+        {
+          "name": "created_by",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "created_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "now()"
+        },
+        {
+          "name": "submitted_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "approved_by",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "approved_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "risk_assessment_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "loan_applications_risk_assessment_id_fkey",
+          "source_table": "public.loan_applications",
+          "source_columns": [
+            "risk_assessment_id"
+          ],
+          "target_table": "public.risk_assessments",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "loan_applications_client_id_fkey",
+          "source_table": "public.loan_applications",
+          "source_columns": [
+            "client_id"
+          ],
+          "target_table": "public.clients",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "loan_applications_product_id_fkey",
+          "source_table": "public.loan_applications",
+          "source_columns": [
+            "product_id"
+          ],
+          "target_table": "public.loan_products",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "loan_applications_branch_id_fkey",
+          "source_table": "public.loan_applications",
+          "source_columns": [
+            "branch_id"
+          ],
+          "target_table": "public.branches",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "loan_applications_created_by_fkey",
+          "source_table": "public.loan_applications",
+          "source_columns": [
+            "created_by"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "loans_application_id_fkey",
+          "source_table": "public.loans",
+          "source_columns": [
+            "application_id"
+          ],
+          "target_table": "public.loan_applications",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "risk_assessments_application_id_fkey",
+          "source_table": "public.risk_assessments",
+          "source_columns": [
+            "application_id"
+          ],
+          "target_table": "public.loan_applications",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "loan_applications_approved_by_fkey",
+          "source_table": "public.loan_applications",
+          "source_columns": [
+            "approved_by"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "application_transition_history_application_id_fkey",
+          "source_table": "public.application_transition_history",
+          "source_columns": [
+            "application_id"
+          ],
+          "target_table": "public.loan_applications",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.loans",
+      "rls_enabled": true,
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "application_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable",
+            "unique"
+          ]
+        },
+        {
+          "name": "client_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "branch_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "principal_amount",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "check": "principal_amount > 0"
+        },
+        {
+          "name": "outstanding_principal",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "check": "outstanding_principal >= 0"
+        },
+        {
+          "name": "created_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "now()"
+        },
+        {
+          "name": "version",
+          "data_type": "integer",
+          "format": "int4",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "0"
+        },
+        {
+          "name": "status",
+          "data_type": "USER-DEFINED",
+          "format": "loan_status",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "'approved'::loan_status",
+          "enums": [
+            "approved",
+            "disbursed",
+            "active",
+            "overdue",
+            "defaulted",
+            "written_off",
+            "completed"
+          ]
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "overpayment_holdings_loan_id_fkey",
+          "source_table": "public.overpayment_holdings",
+          "source_columns": [
+            "loan_id"
+          ],
+          "target_table": "public.loans",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "repayment_schedules_loan_id_fkey",
+          "source_table": "public.repayment_schedules",
+          "source_columns": [
+            "loan_id"
+          ],
+          "target_table": "public.loans",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "payments_loan_id_fkey",
+          "source_table": "public.payments",
+          "source_columns": [
+            "loan_id"
+          ],
+          "target_table": "public.loans",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "field_collection_records_loan_id_fkey",
+          "source_table": "public.field_collection_records",
+          "source_columns": [
+            "loan_id"
+          ],
+          "target_table": "public.loans",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "loan_disbursements_loan_id_fkey",
+          "source_table": "public.loan_disbursements",
+          "source_columns": [
+            "loan_id"
+          ],
+          "target_table": "public.loans",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "loans_application_id_fkey",
+          "source_table": "public.loans",
+          "source_columns": [
+            "application_id"
+          ],
+          "target_table": "public.loan_applications",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "loans_client_id_fkey",
+          "source_table": "public.loans",
+          "source_columns": [
+            "client_id"
+          ],
+          "target_table": "public.clients",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "loans_branch_id_fkey",
+          "source_table": "public.loans",
+          "source_columns": [
+            "branch_id"
+          ],
+          "target_table": "public.branches",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.repayment_schedules",
+      "rls_enabled": true,
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "loan_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "due_on",
+          "data_type": "date",
+          "format": "date",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "principal_due",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "check": "principal_due >= 0"
+        },
+        {
+          "name": "charge_due",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "check": "charge_due >= 0"
+        },
+        {
+          "name": "principal_paid",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "0",
+          "check": "principal_paid >= 0"
+        },
+        {
+          "name": "charge_paid",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "0",
+          "check": "charge_paid >= 0"
+        },
+        {
+          "name": "status",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "'open'::text",
+          "check": "status = ANY (ARRAY['open'::text, 'paid'::text])"
+        },
+        {
+          "name": "penalty_due",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "0",
+          "check": "penalty_due >= 0"
+        },
+        {
+          "name": "penalty_paid",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "0",
+          "check": "penalty_paid >= 0"
+        },
+        {
+          "name": "interest_due",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "0",
+          "check": "interest_due >= 0"
+        },
+        {
+          "name": "interest_paid",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "0",
+          "check": "interest_paid >= 0"
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "payment_installments_schedule_id_fkey",
+          "source_table": "public.payment_installments",
+          "source_columns": [
+            "schedule_id"
+          ],
+          "target_table": "public.repayment_schedules",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "payments_schedule_id_fkey",
+          "source_table": "public.payments",
+          "source_columns": [
+            "schedule_id"
+          ],
+          "target_table": "public.repayment_schedules",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "repayment_schedules_loan_id_fkey",
+          "source_table": "public.repayment_schedules",
+          "source_columns": [
+            "loan_id"
+          ],
+          "target_table": "public.loans",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.payments",
+      "rls_enabled": true,
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "loan_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "branch_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "amount",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "check": "amount > 0"
+        },
+        {
+          "name": "idempotency_key",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable",
+            "unique"
+          ]
+        },
+        {
+          "name": "receipt_reference",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable",
+            "unique"
+          ]
+        },
+        {
+          "name": "recorded_by",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "created_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "now()"
+        },
+        {
+          "name": "status",
+          "data_type": "USER-DEFINED",
+          "format": "payment_status",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "'recorded'::payment_status",
+          "enums": [
+            "recorded",
+            "pending_reconciliation",
+            "verified",
+            "posted",
+            "reversed"
+          ]
+        },
+        {
+          "name": "method",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "'manual'::text"
+        },
+        {
+          "name": "provider_reference",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "principal_amount",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "0",
+          "check": "principal_amount >= 0"
+        },
+        {
+          "name": "charge_amount",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "0",
+          "check": "charge_amount >= 0"
+        },
+        {
+          "name": "schedule_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "penalty_amount",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "0",
+          "check": "penalty_amount >= 0"
+        },
+        {
+          "name": "interest_amount",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "0",
+          "check": "interest_amount >= 0"
+        },
+        {
+          "name": "overpayment_amount",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "0",
+          "check": "overpayment_amount >= 0"
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "reconciliation_payments_payment_id_fkey",
+          "source_table": "public.reconciliation_payments",
+          "source_columns": [
+            "payment_id"
+          ],
+          "target_table": "public.payments",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "payments_recorded_by_fkey",
+          "source_table": "public.payments",
+          "source_columns": [
+            "recorded_by"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "payments_branch_id_fkey",
+          "source_table": "public.payments",
+          "source_columns": [
+            "branch_id"
+          ],
+          "target_table": "public.branches",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "payments_loan_id_fkey",
+          "source_table": "public.payments",
+          "source_columns": [
+            "loan_id"
+          ],
+          "target_table": "public.loans",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "payment_installments_payment_id_fkey",
+          "source_table": "public.payment_installments",
+          "source_columns": [
+            "payment_id"
+          ],
+          "target_table": "public.payments",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "overpayment_holdings_payment_id_fkey",
+          "source_table": "public.overpayment_holdings",
+          "source_columns": [
+            "payment_id"
+          ],
+          "target_table": "public.payments",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "field_collection_records_payment_id_fkey",
+          "source_table": "public.field_collection_records",
+          "source_columns": [
+            "payment_id"
+          ],
+          "target_table": "public.payments",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "payments_schedule_id_fkey",
+          "source_table": "public.payments",
+          "source_columns": [
+            "schedule_id"
+          ],
+          "target_table": "public.repayment_schedules",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "receipts_payment_id_fkey",
+          "source_table": "public.receipts",
+          "source_columns": [
+            "payment_id"
+          ],
+          "target_table": "public.payments",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.receipts",
+      "rls_enabled": true,
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "payment_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable",
+            "unique"
+          ]
+        },
+        {
+          "name": "receipt_reference",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable",
+            "unique"
+          ]
+        },
+        {
+          "name": "created_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "now()"
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "receipts_payment_id_fkey",
+          "source_table": "public.receipts",
+          "source_columns": [
+            "payment_id"
+          ],
+          "target_table": "public.payments",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.ledger_transactions",
+      "rls_enabled": true,
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "source_type",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "source_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "idempotency_key",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable",
+            "unique"
+          ]
+        },
+        {
+          "name": "correlation_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "posted_by",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "posted_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "now()"
+        },
+        {
+          "name": "description",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable"
+          ]
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "pool_allocations_ledger_transaction_id_fkey",
+          "source_table": "public.pool_allocations",
+          "source_columns": [
+            "ledger_transaction_id"
+          ],
+          "target_table": "public.ledger_transactions",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "ledger_transactions_posted_by_fkey",
+          "source_table": "public.ledger_transactions",
+          "source_columns": [
+            "posted_by"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "ledger_entries_transaction_id_fkey",
+          "source_table": "public.ledger_entries",
+          "source_columns": [
+            "transaction_id"
+          ],
+          "target_table": "public.ledger_transactions",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.ledger_entries",
+      "rls_enabled": true,
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "transaction_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "account_code",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "side",
+          "data_type": "USER-DEFINED",
+          "format": "ledger_side",
+          "options": [
+            "updatable"
+          ],
+          "enums": [
+            "debit",
+            "credit"
+          ]
+        },
+        {
+          "name": "amount",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "check": "amount > 0"
+        },
+        {
+          "name": "currency",
+          "data_type": "character",
+          "format": "bpchar",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "'UGX'::bpchar"
+        },
+        {
+          "name": "created_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "now()"
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "ledger_entries_transaction_id_fkey",
+          "source_table": "public.ledger_entries",
+          "source_columns": [
+            "transaction_id"
+          ],
+          "target_table": "public.ledger_transactions",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.capital_pools",
+      "rls_enabled": true,
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "branch_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "pool_type",
+          "data_type": "USER-DEFINED",
+          "format": "pool_type",
+          "options": [
+            "updatable"
+          ],
+          "enums": [
+            "principal",
+            "credit_loss_reserve",
+            "operating_reserve",
+            "growth",
+            "collection"
+          ]
+        },
+        {
+          "name": "balance",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "0",
+          "check": "balance >= 0"
+        },
+        {
+          "name": "version",
+          "data_type": "integer",
+          "format": "int4",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "0"
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "pool_allocations_capital_pool_id_fkey",
+          "source_table": "public.pool_allocations",
+          "source_columns": [
+            "capital_pool_id"
+          ],
+          "target_table": "public.capital_pools",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "capital_pools_branch_id_fkey",
+          "source_table": "public.capital_pools",
+          "source_columns": [
+            "branch_id"
+          ],
+          "target_table": "public.branches",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.audit_events",
+      "rls_enabled": true,
+      "rows": 2,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "actor_user_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "action",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "entity_type",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "entity_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "correlation_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "metadata",
+          "data_type": "jsonb",
+          "format": "jsonb",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "'{}'::jsonb"
+        },
+        {
+          "name": "created_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "now()"
+        },
+        {
+          "name": "branch_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "audit_events_actor_user_id_fkey",
+          "source_table": "public.audit_events",
+          "source_columns": [
+            "actor_user_id"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "audit_events_branch_id_fkey",
+          "source_table": "public.audit_events",
+          "source_columns": [
+            "branch_id"
+          ],
+          "target_table": "public.branches",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.businesses",
+      "rls_enabled": true,
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "client_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable",
+            "unique"
+          ]
+        },
+        {
+          "name": "business_name",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "business_type",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "verification_status",
+          "data_type": "USER-DEFINED",
+          "format": "kyc_status",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "'pending'::kyc_status",
+          "enums": [
+            "pending",
+            "verified",
+            "rejected"
+          ]
+        },
+        {
+          "name": "created_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "now()"
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "businesses_client_id_fkey",
+          "source_table": "public.businesses",
+          "source_columns": [
+            "client_id"
+          ],
+          "target_table": "public.clients",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.kyc_records",
+      "rls_enabled": true,
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "client_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "status",
+          "data_type": "USER-DEFINED",
+          "format": "kyc_status",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "'pending'::kyc_status",
+          "enums": [
+            "pending",
+            "verified",
+            "rejected"
+          ]
+        },
+        {
+          "name": "verification_method",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "reviewed_by",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "reviewed_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "reason",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "created_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "now()"
+        },
+        {
+          "name": "evidence_notes",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "kyc_records_client_id_fkey",
+          "source_table": "public.kyc_records",
+          "source_columns": [
+            "client_id"
+          ],
+          "target_table": "public.clients",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "kyc_records_reviewed_by_fkey",
+          "source_table": "public.kyc_records",
+          "source_columns": [
+            "reviewed_by"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.risk_assessments",
+      "rls_enabled": true,
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "application_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable",
+            "unique"
+          ]
+        },
+        {
+          "name": "score",
+          "data_type": "integer",
+          "format": "int4",
+          "options": [
+            "nullable",
+            "updatable"
+          ],
+          "check": "score >= 0 AND score <= 100"
+        },
+        {
+          "name": "risk_grade",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "status",
+          "data_type": "USER-DEFINED",
+          "format": "risk_status",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "'pending'::risk_status",
+          "enums": [
+            "pending",
+            "approved",
+            "declined"
+          ]
+        },
+        {
+          "name": "policy_version",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "assessed_by",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "created_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "now()"
+        },
+        {
+          "name": "rationale",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "assessed_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "loan_applications_risk_assessment_id_fkey",
+          "source_table": "public.loan_applications",
+          "source_columns": [
+            "risk_assessment_id"
+          ],
+          "target_table": "public.risk_assessments",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "risk_assessments_assessed_by_fkey",
+          "source_table": "public.risk_assessments",
+          "source_columns": [
+            "assessed_by"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "risk_assessments_application_id_fkey",
+          "source_table": "public.risk_assessments",
+          "source_columns": [
+            "application_id"
+          ],
+          "target_table": "public.loan_applications",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.reconciliations",
+      "rls_enabled": true,
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "branch_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "batch_reference",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable",
+            "unique"
+          ]
+        },
+        {
+          "name": "expected_amount",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "check": "expected_amount >= 0"
+        },
+        {
+          "name": "recorded_amount",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "check": "recorded_amount >= 0"
+        },
+        {
+          "name": "submitted_amount",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "check": "submitted_amount >= 0"
+        },
+        {
+          "name": "variance",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "status",
+          "data_type": "USER-DEFINED",
+          "format": "reconciliation_status",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "'pending'::reconciliation_status",
+          "enums": [
+            "pending",
+            "matched",
+            "variance",
+            "approved",
+            "rejected"
+          ]
+        },
+        {
+          "name": "submitted_by",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "reviewed_by",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "reviewed_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "created_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "now()"
+        },
+        {
+          "name": "decision_reason",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "nullable",
+            "updatable"
+          ],
+          "check": "decision_reason IS NULL OR length(TRIM(BOTH FROM decision_reason)) >= 1 AND length(TRIM(BOTH FROM decision_reason)) <= 500"
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "reconciliations_branch_id_fkey",
+          "source_table": "public.reconciliations",
+          "source_columns": [
+            "branch_id"
+          ],
+          "target_table": "public.branches",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "reconciliation_payments_reconciliation_id_fkey",
+          "source_table": "public.reconciliation_payments",
+          "source_columns": [
+            "reconciliation_id"
+          ],
+          "target_table": "public.reconciliations",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "reconciliations_reviewed_by_fkey",
+          "source_table": "public.reconciliations",
+          "source_columns": [
+            "reviewed_by"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "reconciliations_submitted_by_fkey",
+          "source_table": "public.reconciliations",
+          "source_columns": [
+            "submitted_by"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.reconciliation_payments",
+      "rls_enabled": true,
+      "rows": 0,
+      "columns": [
+        {
+          "name": "reconciliation_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "payment_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable",
+            "unique"
+          ]
+        }
+      ],
+      "primary_keys": [
+        "reconciliation_id",
+        "payment_id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "reconciliation_payments_reconciliation_id_fkey",
+          "source_table": "public.reconciliation_payments",
+          "source_columns": [
+            "reconciliation_id"
+          ],
+          "target_table": "public.reconciliations",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "reconciliation_payments_payment_id_fkey",
+          "source_table": "public.reconciliation_payments",
+          "source_columns": [
+            "payment_id"
+          ],
+          "target_table": "public.payments",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.allocation_policies",
+      "rls_enabled": true,
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "version",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable",
+            "unique"
+          ]
+        },
+        {
+          "name": "credit_loss_bps",
+          "data_type": "integer",
+          "format": "int4",
+          "options": [
+            "updatable"
+          ],
+          "check": "credit_loss_bps >= 0 AND credit_loss_bps <= 10000"
+        },
+        {
+          "name": "operating_bps",
+          "data_type": "integer",
+          "format": "int4",
+          "options": [
+            "updatable"
+          ],
+          "check": "operating_bps >= 0 AND operating_bps <= 10000"
+        },
+        {
+          "name": "collection_bps",
+          "data_type": "integer",
+          "format": "int4",
+          "options": [
+            "updatable"
+          ],
+          "check": "collection_bps >= 0 AND collection_bps <= 10000"
+        },
+        {
+          "name": "growth_bps",
+          "data_type": "integer",
+          "format": "int4",
+          "options": [
+            "updatable"
+          ],
+          "check": "growth_bps >= 0 AND growth_bps <= 10000"
+        },
+        {
+          "name": "effective_from",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "approved_by",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "approved_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "allocation_policies_approved_by_fkey",
+          "source_table": "public.allocation_policies",
+          "source_columns": [
+            "approved_by"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "pool_allocations_policy_version_fkey",
+          "source_table": "public.pool_allocations",
+          "source_columns": [
+            "policy_version"
+          ],
+          "target_table": "public.allocation_policies",
+          "target_columns": [
+            "version"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.pool_allocations",
+      "rls_enabled": true,
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "ledger_transaction_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "capital_pool_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "amount",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "check": "amount > 0"
+        },
+        {
+          "name": "policy_version",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "created_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "now()"
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "pool_allocations_ledger_transaction_id_fkey",
+          "source_table": "public.pool_allocations",
+          "source_columns": [
+            "ledger_transaction_id"
+          ],
+          "target_table": "public.ledger_transactions",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "pool_allocations_capital_pool_id_fkey",
+          "source_table": "public.pool_allocations",
+          "source_columns": [
+            "capital_pool_id"
+          ],
+          "target_table": "public.capital_pools",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "pool_allocations_policy_version_fkey",
+          "source_table": "public.pool_allocations",
+          "source_columns": [
+            "policy_version"
+          ],
+          "target_table": "public.allocation_policies",
+          "target_columns": [
+            "version"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.field_collection_records",
+      "rls_enabled": true,
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "branch_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "payment_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "nullable",
+            "updatable",
+            "unique"
+          ]
+        },
+        {
+          "name": "local_id",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable",
+            "unique"
+          ]
+        },
+        {
+          "name": "idempotency_key",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable",
+            "unique"
+          ]
+        },
+        {
+          "name": "amount",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "check": "amount > 0"
+        },
+        {
+          "name": "status",
+          "data_type": "USER-DEFINED",
+          "format": "payment_status",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "'pending_reconciliation'::payment_status",
+          "enums": [
+            "recorded",
+            "pending_reconciliation",
+            "verified",
+            "posted",
+            "reversed"
+          ]
+        },
+        {
+          "name": "device_id",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "captured_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "created_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "now()"
+        },
+        {
+          "name": "client_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "loan_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "collector_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "payment_method",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "nullable",
+            "updatable"
+          ],
+          "check": "payment_method = ANY (ARRAY['cash'::text, 'mobile_money'::text, 'manual'::text])"
+        },
+        {
+          "name": "correlation_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "synced_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "field_collection_records_loan_id_fkey",
+          "source_table": "public.field_collection_records",
+          "source_columns": [
+            "loan_id"
+          ],
+          "target_table": "public.loans",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "field_collection_records_branch_id_fkey",
+          "source_table": "public.field_collection_records",
+          "source_columns": [
+            "branch_id"
+          ],
+          "target_table": "public.branches",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "field_collection_records_client_id_fkey",
+          "source_table": "public.field_collection_records",
+          "source_columns": [
+            "client_id"
+          ],
+          "target_table": "public.clients",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "field_collection_records_collector_id_fkey",
+          "source_table": "public.field_collection_records",
+          "source_columns": [
+            "collector_id"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "field_collection_records_payment_id_fkey",
+          "source_table": "public.field_collection_records",
+          "source_columns": [
+            "payment_id"
+          ],
+          "target_table": "public.payments",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.overpayment_holdings",
+      "rls_enabled": true,
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "payment_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable",
+            "unique"
+          ]
+        },
+        {
+          "name": "loan_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "branch_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "amount",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "check": "amount > 0"
+        },
+        {
+          "name": "status",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "'held'::text",
+          "check": "status = ANY (ARRAY['held'::text, 'applied'::text, 'refunded'::text])"
+        },
+        {
+          "name": "created_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "now()"
+        },
+        {
+          "name": "resolved_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "overpayment_holdings_payment_id_fkey",
+          "source_table": "public.overpayment_holdings",
+          "source_columns": [
+            "payment_id"
+          ],
+          "target_table": "public.payments",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "overpayment_holdings_branch_id_fkey",
+          "source_table": "public.overpayment_holdings",
+          "source_columns": [
+            "branch_id"
+          ],
+          "target_table": "public.branches",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "overpayment_holdings_loan_id_fkey",
+          "source_table": "public.overpayment_holdings",
+          "source_columns": [
+            "loan_id"
+          ],
+          "target_table": "public.loans",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.loan_disbursements",
+      "rls_enabled": true,
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "loan_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable",
+            "unique"
+          ]
+        },
+        {
+          "name": "disbursement_reference",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable",
+            "unique"
+          ]
+        },
+        {
+          "name": "idempotency_key",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable",
+            "unique"
+          ]
+        },
+        {
+          "name": "amount",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "check": "amount > 0"
+        },
+        {
+          "name": "posted_by",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "created_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "now()"
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "loan_disbursements_loan_id_fkey",
+          "source_table": "public.loan_disbursements",
+          "source_columns": [
+            "loan_id"
+          ],
+          "target_table": "public.loans",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "loan_disbursements_posted_by_fkey",
+          "source_table": "public.loan_disbursements",
+          "source_columns": [
+            "posted_by"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.collector_assignments",
+      "rls_enabled": true,
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "officer_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "client_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "branch_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "route_code",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable"
+          ],
+          "check": "length(TRIM(BOTH FROM route_code)) >= 1 AND length(TRIM(BOTH FROM route_code)) <= 80"
+        },
+        {
+          "name": "effective_from",
+          "data_type": "date",
+          "format": "date",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "CURRENT_DATE"
+        },
+        {
+          "name": "effective_to",
+          "data_type": "date",
+          "format": "date",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "created_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "now()"
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "collector_assignments_client_id_fkey",
+          "source_table": "public.collector_assignments",
+          "source_columns": [
+            "client_id"
+          ],
+          "target_table": "public.clients",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "collector_assignments_branch_id_fkey",
+          "source_table": "public.collector_assignments",
+          "source_columns": [
+            "branch_id"
+          ],
+          "target_table": "public.branches",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "collector_assignments_officer_id_fkey",
+          "source_table": "public.collector_assignments",
+          "source_columns": [
+            "officer_id"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.application_transition_history",
+      "rls_enabled": true,
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "application_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "from_state",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "to_state",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "actor_user_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "reason",
+          "data_type": "text",
+          "format": "text",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "created_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "now()"
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "application_transition_history_actor_user_id_fkey",
+          "source_table": "public.application_transition_history",
+          "source_columns": [
+            "actor_user_id"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "application_transition_history_application_id_fkey",
+          "source_table": "public.application_transition_history",
+          "source_columns": [
+            "application_id"
+          ],
+          "target_table": "public.loan_applications",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.payment_installments",
+      "rls_enabled": true,
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "gen_random_uuid()"
+        },
+        {
+          "name": "payment_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "schedule_id",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "updatable"
+          ]
+        },
+        {
+          "name": "principal_amount",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "check": "principal_amount >= 0"
+        },
+        {
+          "name": "penalty_amount",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "check": "penalty_amount >= 0"
+        },
+        {
+          "name": "interest_amount",
+          "data_type": "bigint",
+          "format": "int8",
+          "options": [
+            "updatable"
+          ],
+          "check": "interest_amount >= 0"
+        },
+        {
+          "name": "created_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "now()"
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "payment_installments_payment_id_fkey",
+          "source_table": "public.payment_installments",
+          "source_columns": [
+            "payment_id"
+          ],
+          "target_table": "public.payments",
+          "target_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "payment_installments_schedule_id_fkey",
+          "source_table": "public.payment_installments",
+          "source_columns": [
+            "schedule_id"
+          ],
+          "target_table": "public.repayment_schedules",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.par_threshold_config",
+      "rls_enabled": true,
+      "rows": 1,
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "smallint",
+          "format": "int2",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "1",
+          "check": "id = 1"
+        },
+        {
+          "name": "par30_days",
+          "data_type": "integer",
+          "format": "int4",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "30",
+          "check": "par30_days > 0"
+        },
+        {
+          "name": "par60_days",
+          "data_type": "integer",
+          "format": "int4",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "60"
+        },
+        {
+          "name": "par90_days",
+          "data_type": "integer",
+          "format": "int4",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "90"
+        },
+        {
+          "name": "updated_by",
+          "data_type": "uuid",
+          "format": "uuid",
+          "options": [
+            "nullable",
+            "updatable"
+          ]
+        },
+        {
+          "name": "updated_at",
+          "data_type": "timestamp with time zone",
+          "format": "timestamptz",
+          "options": [
+            "updatable"
+          ],
+          "default_value": "now()"
+        }
+      ],
+      "primary_keys": [
+        "id"
+      ],
+      "foreign_key_constraints": [
+        {
+          "name": "par_threshold_config_updated_by_fkey",
+          "source_table": "public.par_threshold_config",
+          "source_columns": [
+            "updated_by"
+          ],
+          "target_table": "public.users",
+          "target_columns": [
+            "id"
+          ]
+        }
+      ]
+    }
+  ],
+  "managedTables": [
+    {
+      "name": "auth.users",
+      "rls_enabled": true,
+      "rows": 0
+    },
+    {
+      "name": "auth.refresh_tokens",
+      "rls_enabled": true,
+      "rows": 0
+    },
+    {
+      "name": "auth.instances",
+      "rls_enabled": true,
+      "rows": 0
+    },
+    {
+      "name": "auth.audit_log_entries",
+      "rls_enabled": true,
+      "rows": 0
+    },
+    {
+      "name": "auth.schema_migrations",
+      "rls_enabled": true,
+      "rows": 85
+    },
+    {
+      "name": "vault.secrets",
+      "rls_enabled": false,
+      "rows": 0
+    },
+    {
+      "name": "auth.identities",
+      "rls_enabled": true,
+      "rows": 0
+    },
+    {
+      "name": "auth.sessions",
+      "rls_enabled": true,
+      "rows": 0
+    },
+    {
+      "name": "auth.mfa_factors",
+      "rls_enabled": true,
+      "rows": 0
+    },
+    {
+      "name": "auth.mfa_challenges",
+      "rls_enabled": true,
+      "rows": 0
+    },
+    {
+      "name": "auth.mfa_amr_claims",
+      "rls_enabled": true,
+      "rows": 0
+    },
+    {
+      "name": "auth.sso_providers",
+      "rls_enabled": true,
+      "rows": 0
+    },
+    {
+      "name": "auth.sso_domains",
+      "rls_enabled": true,
+      "rows": 0
+    },
+    {
+      "name": "auth.saml_providers",
+      "rls_enabled": true,
+      "rows": 0
+    },
+    {
+      "name": "auth.saml_relay_states",
+      "rls_enabled": true,
+      "rows": 0
+    },
+    {
+      "name": "auth.flow_state",
+      "rls_enabled": true,
+      "rows": 0
+    },
+    {
+      "name": "auth.one_time_tokens",
+      "rls_enabled": true,
+      "rows": 0
+    },
+    {
+      "name": "auth.oauth_clients",
+      "rls_enabled": false,
+      "rows": 0
+    },
+    {
+      "name": "auth.oauth_authorizations",
+      "rls_enabled": false,
+      "rows": 0
+    },
+    {
+      "name": "auth.oauth_consents",
+      "rls_enabled": false,
+      "rows": 0
+    },
+    {
+      "name": "auth.oauth_client_states",
+      "rls_enabled": false,
+      "rows": 0
+    },
+    {
+      "name": "auth.custom_oauth_providers",
+      "rls_enabled": false,
+      "rows": 0
+    },
+    {
+      "name": "auth.webauthn_credentials",
+      "rls_enabled": false,
+      "rows": 0
+    },
+    {
+      "name": "auth.webauthn_challenges",
+      "rls_enabled": false,
+      "rows": 0
+    },
+    {
+      "name": "auth.scim_users",
+      "rls_enabled": false,
+      "rows": 0
+    },
+    {
+      "name": "auth.scim_tokens",
+      "rls_enabled": false,
+      "rows": 0
+    },
+    {
+      "name": "auth.mfa_recovery_code_sets",
+      "rls_enabled": false,
+      "rows": 0
+    },
+    {
+      "name": "auth.mfa_recovery_codes",
+      "rls_enabled": false,
+      "rows": 0
+    },
+    {
+      "name": "storage.migrations",
+      "rls_enabled": true,
+      "rows": 82
+    },
+    {
+      "name": "storage.buckets",
+      "rls_enabled": true,
+      "rows": 0
+    },
+    {
+      "name": "storage.objects",
+      "rls_enabled": true,
+      "rows": 0
+    },
+    {
+      "name": "storage.s3_multipart_uploads",
+      "rls_enabled": true,
+      "rows": 0
+    },
+    {
+      "name": "realtime.messages",
+      "rls_enabled": true,
+      "rows": 0
+    },
+    {
+      "name": "storage.s3_multipart_uploads_parts",
+      "rls_enabled": true,
+      "rows": 0
+    },
+    {
+      "name": "realtime.schema_migrations",
+      "rls_enabled": false,
+      "rows": 98
+    },
+    {
+      "name": "realtime.subscription",
+      "rls_enabled": false,
+      "rows": 0
+    },
+    {
+      "name": "storage.buckets_analytics",
+      "rls_enabled": true,
+      "rows": 0
+    },
+    {
+      "name": "storage.buckets_vectors",
+      "rls_enabled": true,
+      "rows": 0
+    },
+    {
+      "name": "storage.vector_indexes",
+      "rls_enabled": true,
+      "rows": 0
+    },
+    {
+      "name": "storage.bucket_lifecycle_states",
+      "rls_enabled": true,
+      "rows": 0
+    },
+    {
+      "name": "storage.lifecycle_abandoned_artifacts",
+      "rls_enabled": true,
+      "rows": 0
+    },
+    {
+      "name": "supabase_migrations.schema_migrations",
+      "rls_enabled": false,
+      "rows": 22
+    }
+  ],
+  "exactNonSensitiveRowCounts": {
+    "branches": 1,
+    "roles": 7,
+    "permissions": 18,
+    "users": 7,
+    "clients": 1,
+    "loan_products": 3,
+    "loan_applications": 0,
+    "loans": 0,
+    "repayment_schedules": 0,
+    "payments": 0,
+    "receipts": 0,
+    "ledger_transactions": 0,
+    "ledger_entries": 0,
+    "audit_events": 2,
+    "reconciliations": 0,
+    "field_collection_records": 0,
+    "businesses": 0,
+    "par_threshold_config": 1,
+    "supabase_auth_users": 0,
+    "supabase_auth_identities": 0
+  },
+  "installedExtensions": [
+    {
+      "name": "pgcrypto",
+      "schema": "extensions",
+      "default_version": "1.3",
+      "installed_version": "1.3",
+      "comment": "cryptographic functions"
+    },
+    {
+      "name": "uuid-ossp",
+      "schema": "extensions",
+      "default_version": "1.1",
+      "installed_version": "1.1",
+      "comment": "generate universally unique identifiers (UUIDs)"
+    },
+    {
+      "name": "supabase_vault",
+      "schema": "vault",
+      "default_version": "0.3.2",
+      "installed_version": "0.3.2",
+      "comment": "Supabase Vault Extension"
+    },
+    {
+      "name": "pg_stat_statements",
+      "schema": "extensions",
+      "default_version": "1.11",
+      "installed_version": "1.11",
+      "comment": "track planning and execution statistics of all SQL statements executed"
+    },
+    {
+      "name": "plpgsql",
+      "schema": "pg_catalog",
+      "default_version": "1.0",
+      "installed_version": "1.0",
+      "comment": "PL/pgSQL procedural language"
+    }
+  ],
+  "edgeFunctions": [],
+  "publicIndexes": [
+    {
+      "tablename": "allocation_policies",
+      "indexname": "allocation_policies_pkey",
+      "indexdef": "CREATE UNIQUE INDEX allocation_policies_pkey ON public.allocation_policies USING btree (id)"
+    },
+    {
+      "tablename": "allocation_policies",
+      "indexname": "allocation_policies_version_key",
+      "indexdef": "CREATE UNIQUE INDEX allocation_policies_version_key ON public.allocation_policies USING btree (version)"
+    },
+    {
+      "tablename": "application_transition_history",
+      "indexname": "application_transition_history_application_idx",
+      "indexdef": "CREATE INDEX application_transition_history_application_idx ON public.application_transition_history USING btree (application_id, created_at, id)"
+    },
+    {
+      "tablename": "application_transition_history",
+      "indexname": "application_transition_history_pkey",
+      "indexdef": "CREATE UNIQUE INDEX application_transition_history_pkey ON public.application_transition_history USING btree (id)"
+    },
+    {
+      "tablename": "audit_events",
+      "indexname": "audit_events_branch_id_idx",
+      "indexdef": "CREATE INDEX audit_events_branch_id_idx ON public.audit_events USING btree (branch_id)"
+    },
+    {
+      "tablename": "audit_events",
+      "indexname": "audit_events_entity_idx",
+      "indexdef": "CREATE INDEX audit_events_entity_idx ON public.audit_events USING btree (entity_type, entity_id, created_at DESC)"
+    },
+    {
+      "tablename": "audit_events",
+      "indexname": "audit_events_pkey",
+      "indexdef": "CREATE UNIQUE INDEX audit_events_pkey ON public.audit_events USING btree (id)"
+    },
+    {
+      "tablename": "audit_events",
+      "indexname": "audit_events_reconciliation_action_created_idx",
+      "indexdef": "CREATE INDEX audit_events_reconciliation_action_created_idx ON public.audit_events USING btree (entity_type, entity_id, action, created_at DESC)"
+    },
+    {
+      "tablename": "branches",
+      "indexname": "branches_code_key",
+      "indexdef": "CREATE UNIQUE INDEX branches_code_key ON public.branches USING btree (code)"
+    },
+    {
+      "tablename": "branches",
+      "indexname": "branches_pkey",
+      "indexdef": "CREATE UNIQUE INDEX branches_pkey ON public.branches USING btree (id)"
+    },
+    {
+      "tablename": "businesses",
+      "indexname": "businesses_client_id_key",
+      "indexdef": "CREATE UNIQUE INDEX businesses_client_id_key ON public.businesses USING btree (client_id)"
+    },
+    {
+      "tablename": "businesses",
+      "indexname": "businesses_pkey",
+      "indexdef": "CREATE UNIQUE INDEX businesses_pkey ON public.businesses USING btree (id)"
+    },
+    {
+      "tablename": "capital_pools",
+      "indexname": "capital_pools_branch_id_pool_type_key",
+      "indexdef": "CREATE UNIQUE INDEX capital_pools_branch_id_pool_type_key ON public.capital_pools USING btree (branch_id, pool_type)"
+    },
+    {
+      "tablename": "capital_pools",
+      "indexname": "capital_pools_pkey",
+      "indexdef": "CREATE UNIQUE INDEX capital_pools_pkey ON public.capital_pools USING btree (id)"
+    },
+    {
+      "tablename": "clients",
+      "indexname": "clients_branch_idx",
+      "indexdef": "CREATE INDEX clients_branch_idx ON public.clients USING btree (branch_id)"
+    },
+    {
+      "tablename": "clients",
+      "indexname": "clients_external_ref_key",
+      "indexdef": "CREATE UNIQUE INDEX clients_external_ref_key ON public.clients USING btree (external_ref)"
+    },
+    {
+      "tablename": "clients",
+      "indexname": "clients_pkey",
+      "indexdef": "CREATE UNIQUE INDEX clients_pkey ON public.clients USING btree (id)"
+    },
+    {
+      "tablename": "collector_assignments",
+      "indexname": "collector_assignments_client_effective_to_idx",
+      "indexdef": "CREATE INDEX collector_assignments_client_effective_to_idx ON public.collector_assignments USING btree (client_id, effective_to)"
+    },
+    {
+      "tablename": "collector_assignments",
+      "indexname": "collector_assignments_officer_branch_idx",
+      "indexdef": "CREATE INDEX collector_assignments_officer_branch_idx ON public.collector_assignments USING btree (officer_id, branch_id)"
+    },
+    {
+      "tablename": "collector_assignments",
+      "indexname": "collector_assignments_officer_id_client_id_route_code_effec_key",
+      "indexdef": "CREATE UNIQUE INDEX collector_assignments_officer_id_client_id_route_code_effec_key ON public.collector_assignments USING btree (officer_id, client_id, route_code, effective_from)"
+    },
+    {
+      "tablename": "collector_assignments",
+      "indexname": "collector_assignments_pkey",
+      "indexdef": "CREATE UNIQUE INDEX collector_assignments_pkey ON public.collector_assignments USING btree (id)"
+    },
+    {
+      "tablename": "field_collection_records",
+      "indexname": "field_collection_reconciliation_idx",
+      "indexdef": "CREATE INDEX field_collection_reconciliation_idx ON public.field_collection_records USING btree (branch_id, status, captured_at)"
+    },
+    {
+      "tablename": "field_collection_records",
+      "indexname": "field_collection_records_idempotency_key_key",
+      "indexdef": "CREATE UNIQUE INDEX field_collection_records_idempotency_key_key ON public.field_collection_records USING btree (idempotency_key)"
+    },
+    {
+      "tablename": "field_collection_records",
+      "indexname": "field_collection_records_local_id_key",
+      "indexdef": "CREATE UNIQUE INDEX field_collection_records_local_id_key ON public.field_collection_records USING btree (local_id)"
+    },
+    {
+      "tablename": "field_collection_records",
+      "indexname": "field_collection_records_payment_id_key",
+      "indexdef": "CREATE UNIQUE INDEX field_collection_records_payment_id_key ON public.field_collection_records USING btree (payment_id)"
+    },
+    {
+      "tablename": "field_collection_records",
+      "indexname": "field_collection_records_pkey",
+      "indexdef": "CREATE UNIQUE INDEX field_collection_records_pkey ON public.field_collection_records USING btree (id)"
+    },
+    {
+      "tablename": "field_collection_records",
+      "indexname": "field_collections_reporting_branch_status_captured_idx",
+      "indexdef": "CREATE INDEX field_collections_reporting_branch_status_captured_idx ON public.field_collection_records USING btree (branch_id, status, captured_at DESC)"
+    },
+    {
+      "tablename": "kyc_records",
+      "indexname": "kyc_client_idx",
+      "indexdef": "CREATE INDEX kyc_client_idx ON public.kyc_records USING btree (client_id, created_at DESC)"
+    },
+    {
+      "tablename": "kyc_records",
+      "indexname": "kyc_records_pkey",
+      "indexdef": "CREATE UNIQUE INDEX kyc_records_pkey ON public.kyc_records USING btree (id)"
+    },
+    {
+      "tablename": "ledger_entries",
+      "indexname": "ledger_entries_pkey",
+      "indexdef": "CREATE UNIQUE INDEX ledger_entries_pkey ON public.ledger_entries USING btree (id)"
+    },
+    {
+      "tablename": "ledger_entries",
+      "indexname": "ledger_entries_reporting_account_transaction_idx",
+      "indexdef": "CREATE INDEX ledger_entries_reporting_account_transaction_idx ON public.ledger_entries USING btree (account_code, transaction_id)"
+    },
+    {
+      "tablename": "ledger_entries",
+      "indexname": "ledger_entries_transaction_idx",
+      "indexdef": "CREATE INDEX ledger_entries_transaction_idx ON public.ledger_entries USING btree (transaction_id)"
+    },
+    {
+      "tablename": "ledger_transactions",
+      "indexname": "ledger_transactions_idempotency_key_key",
+      "indexdef": "CREATE UNIQUE INDEX ledger_transactions_idempotency_key_key ON public.ledger_transactions USING btree (idempotency_key)"
+    },
+    {
+      "tablename": "ledger_transactions",
+      "indexname": "ledger_transactions_pkey",
+      "indexdef": "CREATE UNIQUE INDEX ledger_transactions_pkey ON public.ledger_transactions USING btree (id)"
+    },
+    {
+      "tablename": "ledger_transactions",
+      "indexname": "ledger_transactions_reporting_posted_source_idx",
+      "indexdef": "CREATE INDEX ledger_transactions_reporting_posted_source_idx ON public.ledger_transactions USING btree (posted_at DESC, source_type, source_id)"
+    },
+    {
+      "tablename": "loan_applications",
+      "indexname": "loan_applications_pkey",
+      "indexdef": "CREATE UNIQUE INDEX loan_applications_pkey ON public.loan_applications USING btree (id)"
+    },
+    {
+      "tablename": "loan_disbursements",
+      "indexname": "loan_disbursements_disbursement_reference_key",
+      "indexdef": "CREATE UNIQUE INDEX loan_disbursements_disbursement_reference_key ON public.loan_disbursements USING btree (disbursement_reference)"
+    },
+    {
+      "tablename": "loan_disbursements",
+      "indexname": "loan_disbursements_idempotency_key_key",
+      "indexdef": "CREATE UNIQUE INDEX loan_disbursements_idempotency_key_key ON public.loan_disbursements USING btree (idempotency_key)"
+    },
+    {
+      "tablename": "loan_disbursements",
+      "indexname": "loan_disbursements_loan_id_key",
+      "indexdef": "CREATE UNIQUE INDEX loan_disbursements_loan_id_key ON public.loan_disbursements USING btree (loan_id)"
+    },
+    {
+      "tablename": "loan_disbursements",
+      "indexname": "loan_disbursements_pkey",
+      "indexdef": "CREATE UNIQUE INDEX loan_disbursements_pkey ON public.loan_disbursements USING btree (id)"
+    },
+    {
+      "tablename": "loan_disbursements",
+      "indexname": "loan_disbursements_reporting_created_loan_idx",
+      "indexdef": "CREATE INDEX loan_disbursements_reporting_created_loan_idx ON public.loan_disbursements USING btree (created_at DESC, loan_id)"
+    },
+    {
+      "tablename": "loan_products",
+      "indexname": "loan_products_code_key",
+      "indexdef": "CREATE UNIQUE INDEX loan_products_code_key ON public.loan_products USING btree (code)"
+    },
+    {
+      "tablename": "loan_products",
+      "indexname": "loan_products_pkey",
+      "indexdef": "CREATE UNIQUE INDEX loan_products_pkey ON public.loan_products USING btree (id)"
+    },
+    {
+      "tablename": "loans",
+      "indexname": "loans_application_id_key",
+      "indexdef": "CREATE UNIQUE INDEX loans_application_id_key ON public.loans USING btree (application_id)"
+    },
+    {
+      "tablename": "loans",
+      "indexname": "loans_branch_idx",
+      "indexdef": "CREATE INDEX loans_branch_idx ON public.loans USING btree (branch_id)"
+    },
+    {
+      "tablename": "loans",
+      "indexname": "loans_pkey",
+      "indexdef": "CREATE UNIQUE INDEX loans_pkey ON public.loans USING btree (id)"
+    },
+    {
+      "tablename": "loans",
+      "indexname": "loans_reporting_branch_status_idx",
+      "indexdef": "CREATE INDEX loans_reporting_branch_status_idx ON public.loans USING btree (branch_id, status)"
+    },
+    {
+      "tablename": "overpayment_holdings",
+      "indexname": "overpayment_holdings_branch_status_idx",
+      "indexdef": "CREATE INDEX overpayment_holdings_branch_status_idx ON public.overpayment_holdings USING btree (branch_id, status, created_at DESC)"
+    },
+    {
+      "tablename": "overpayment_holdings",
+      "indexname": "overpayment_holdings_payment_id_key",
+      "indexdef": "CREATE UNIQUE INDEX overpayment_holdings_payment_id_key ON public.overpayment_holdings USING btree (payment_id)"
+    },
+    {
+      "tablename": "overpayment_holdings",
+      "indexname": "overpayment_holdings_pkey",
+      "indexdef": "CREATE UNIQUE INDEX overpayment_holdings_pkey ON public.overpayment_holdings USING btree (id)"
+    },
+    {
+      "tablename": "par_threshold_config",
+      "indexname": "par_threshold_config_pkey",
+      "indexdef": "CREATE UNIQUE INDEX par_threshold_config_pkey ON public.par_threshold_config USING btree (id)"
+    },
+    {
+      "tablename": "payment_installments",
+      "indexname": "payment_installments_payment_id_schedule_id_key",
+      "indexdef": "CREATE UNIQUE INDEX payment_installments_payment_id_schedule_id_key ON public.payment_installments USING btree (payment_id, schedule_id)"
+    },
+    {
+      "tablename": "payment_installments",
+      "indexname": "payment_installments_payment_idx",
+      "indexdef": "CREATE INDEX payment_installments_payment_idx ON public.payment_installments USING btree (payment_id)"
+    },
+    {
+      "tablename": "payment_installments",
+      "indexname": "payment_installments_pkey",
+      "indexdef": "CREATE UNIQUE INDEX payment_installments_pkey ON public.payment_installments USING btree (id)"
+    },
+    {
+      "tablename": "payment_installments",
+      "indexname": "payment_installments_schedule_idx",
+      "indexdef": "CREATE INDEX payment_installments_schedule_idx ON public.payment_installments USING btree (schedule_id)"
+    },
+    {
+      "tablename": "payments",
+      "indexname": "payments_branch_status_idx",
+      "indexdef": "CREATE INDEX payments_branch_status_idx ON public.payments USING btree (branch_id, status, created_at DESC)"
+    },
+    {
+      "tablename": "payments",
+      "indexname": "payments_idempotency_key_key",
+      "indexdef": "CREATE UNIQUE INDEX payments_idempotency_key_key ON public.payments USING btree (idempotency_key)"
+    },
+    {
+      "tablename": "payments",
+      "indexname": "payments_pkey",
+      "indexdef": "CREATE UNIQUE INDEX payments_pkey ON public.payments USING btree (id)"
+    },
+    {
+      "tablename": "payments",
+      "indexname": "payments_provider_reference_uidx",
+      "indexdef": "CREATE UNIQUE INDEX payments_provider_reference_uidx ON public.payments USING btree (provider_reference) WHERE (provider_reference IS NOT NULL)"
+    },
+    {
+      "tablename": "payments",
+      "indexname": "payments_receipt_reference_key",
+      "indexdef": "CREATE UNIQUE INDEX payments_receipt_reference_key ON public.payments USING btree (receipt_reference)"
+    },
+    {
+      "tablename": "payments",
+      "indexname": "payments_reporting_branch_status_created_idx",
+      "indexdef": "CREATE INDEX payments_reporting_branch_status_created_idx ON public.payments USING btree (branch_id, status, created_at DESC)"
+    },
+    {
+      "tablename": "payments",
+      "indexname": "payments_reporting_loan_status_created_idx",
+      "indexdef": "CREATE INDEX payments_reporting_loan_status_created_idx ON public.payments USING btree (loan_id, status, created_at DESC)"
+    },
+    {
+      "tablename": "payments",
+      "indexname": "payments_schedule_idempotency_uidx",
+      "indexdef": "CREATE UNIQUE INDEX payments_schedule_idempotency_uidx ON public.payments USING btree (schedule_id, idempotency_key)"
+    },
+    {
+      "tablename": "permissions",
+      "indexname": "permissions_code_key",
+      "indexdef": "CREATE UNIQUE INDEX permissions_code_key ON public.permissions USING btree (code)"
+    },
+    {
+      "tablename": "permissions",
+      "indexname": "permissions_pkey",
+      "indexdef": "CREATE UNIQUE INDEX permissions_pkey ON public.permissions USING btree (id)"
+    },
+    {
+      "tablename": "pool_allocations",
+      "indexname": "pool_allocations_pkey",
+      "indexdef": "CREATE UNIQUE INDEX pool_allocations_pkey ON public.pool_allocations USING btree (id)"
+    },
+    {
+      "tablename": "pool_allocations",
+      "indexname": "pool_allocations_transaction_idx",
+      "indexdef": "CREATE INDEX pool_allocations_transaction_idx ON public.pool_allocations USING btree (ledger_transaction_id)"
+    },
+    {
+      "tablename": "pool_allocations",
+      "indexname": "pool_allocations_transaction_pool_uidx",
+      "indexdef": "CREATE UNIQUE INDEX pool_allocations_transaction_pool_uidx ON public.pool_allocations USING btree (ledger_transaction_id, capital_pool_id)"
+    },
+    {
+      "tablename": "receipts",
+      "indexname": "receipts_payment_id_key",
+      "indexdef": "CREATE UNIQUE INDEX receipts_payment_id_key ON public.receipts USING btree (payment_id)"
+    },
+    {
+      "tablename": "receipts",
+      "indexname": "receipts_pkey",
+      "indexdef": "CREATE UNIQUE INDEX receipts_pkey ON public.receipts USING btree (id)"
+    },
+    {
+      "tablename": "receipts",
+      "indexname": "receipts_receipt_reference_key",
+      "indexdef": "CREATE UNIQUE INDEX receipts_receipt_reference_key ON public.receipts USING btree (receipt_reference)"
+    },
+    {
+      "tablename": "reconciliation_payments",
+      "indexname": "reconciliation_payments_payment_id_key",
+      "indexdef": "CREATE UNIQUE INDEX reconciliation_payments_payment_id_key ON public.reconciliation_payments USING btree (payment_id)"
+    },
+    {
+      "tablename": "reconciliation_payments",
+      "indexname": "reconciliation_payments_pkey",
+      "indexdef": "CREATE UNIQUE INDEX reconciliation_payments_pkey ON public.reconciliation_payments USING btree (reconciliation_id, payment_id)"
+    },
+    {
+      "tablename": "reconciliations",
+      "indexname": "reconciliations_batch_reference_key",
+      "indexdef": "CREATE UNIQUE INDEX reconciliations_batch_reference_key ON public.reconciliations USING btree (batch_reference)"
+    },
+    {
+      "tablename": "reconciliations",
+      "indexname": "reconciliations_branch_status_idx",
+      "indexdef": "CREATE INDEX reconciliations_branch_status_idx ON public.reconciliations USING btree (branch_id, status, created_at DESC)"
+    },
+    {
+      "tablename": "reconciliations",
+      "indexname": "reconciliations_pkey",
+      "indexdef": "CREATE UNIQUE INDEX reconciliations_pkey ON public.reconciliations USING btree (id)"
+    },
+    {
+      "tablename": "reconciliations",
+      "indexname": "reconciliations_reporting_branch_status_created_idx",
+      "indexdef": "CREATE INDEX reconciliations_reporting_branch_status_created_idx ON public.reconciliations USING btree (branch_id, status, created_at DESC)"
+    },
+    {
+      "tablename": "repayment_schedules",
+      "indexname": "repayment_schedules_due_on_loan_idx",
+      "indexdef": "CREATE INDEX repayment_schedules_due_on_loan_idx ON public.repayment_schedules USING btree (due_on, loan_id)"
+    },
+    {
+      "tablename": "repayment_schedules",
+      "indexname": "repayment_schedules_loan_due_on_idx",
+      "indexdef": "CREATE INDEX repayment_schedules_loan_due_on_idx ON public.repayment_schedules USING btree (loan_id, due_on)"
+    },
+    {
+      "tablename": "repayment_schedules",
+      "indexname": "repayment_schedules_loan_id_due_on_key",
+      "indexdef": "CREATE UNIQUE INDEX repayment_schedules_loan_id_due_on_key ON public.repayment_schedules USING btree (loan_id, due_on)"
+    },
+    {
+      "tablename": "repayment_schedules",
+      "indexname": "repayment_schedules_pkey",
+      "indexdef": "CREATE UNIQUE INDEX repayment_schedules_pkey ON public.repayment_schedules USING btree (id)"
+    },
+    {
+      "tablename": "risk_assessments",
+      "indexname": "risk_assessments_application_id_key",
+      "indexdef": "CREATE UNIQUE INDEX risk_assessments_application_id_key ON public.risk_assessments USING btree (application_id)"
+    },
+    {
+      "tablename": "risk_assessments",
+      "indexname": "risk_assessments_pkey",
+      "indexdef": "CREATE UNIQUE INDEX risk_assessments_pkey ON public.risk_assessments USING btree (id)"
+    },
+    {
+      "tablename": "risk_assessments",
+      "indexname": "risk_status_idx",
+      "indexdef": "CREATE INDEX risk_status_idx ON public.risk_assessments USING btree (status, created_at DESC)"
+    },
+    {
+      "tablename": "role_permissions",
+      "indexname": "role_permissions_pkey",
+      "indexdef": "CREATE UNIQUE INDEX role_permissions_pkey ON public.role_permissions USING btree (role_id, permission_id)"
+    },
+    {
+      "tablename": "roles",
+      "indexname": "roles_code_key",
+      "indexdef": "CREATE UNIQUE INDEX roles_code_key ON public.roles USING btree (code)"
+    },
+    {
+      "tablename": "roles",
+      "indexname": "roles_pkey",
+      "indexdef": "CREATE UNIQUE INDEX roles_pkey ON public.roles USING btree (id)"
+    },
+    {
+      "tablename": "schema_migrations",
+      "indexname": "schema_migrations_pkey",
+      "indexdef": "CREATE UNIQUE INDEX schema_migrations_pkey ON public.schema_migrations USING btree (filename)"
+    },
+    {
+      "tablename": "users",
+      "indexname": "users_client_idx",
+      "indexdef": "CREATE INDEX users_client_idx ON public.users USING btree (client_id)"
+    },
+    {
+      "tablename": "users",
+      "indexname": "users_email_key",
+      "indexdef": "CREATE UNIQUE INDEX users_email_key ON public.users USING btree (email)"
+    },
+    {
+      "tablename": "users",
+      "indexname": "users_firebase_uid_key",
+      "indexdef": "CREATE UNIQUE INDEX users_firebase_uid_key ON public.users USING btree (firebase_uid)"
+    },
+    {
+      "tablename": "users",
+      "indexname": "users_pkey",
+      "indexdef": "CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)"
+    }
+  ],
+  "publicRlsPolicies": [
+    {
+      "schemaname": "public",
+      "tablename": "allocation_policies",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "allocation_policies",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "application_transition_history",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "application_transition_history",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "audit_events",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "audit_events",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "branches",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "branches",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "businesses",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "businesses",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "capital_pools",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "capital_pools",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "clients",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "clients",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "collector_assignments",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "collector_assignments",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "field_collection_records",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "field_collection_records",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "kyc_records",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "kyc_records",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ledger_entries",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ledger_entries",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ledger_transactions",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ledger_transactions",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "loan_applications",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "loan_applications",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "loan_disbursements",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "loan_disbursements",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "loan_products",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "loan_products",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "loans",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "loans",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "overpayment_holdings",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "overpayment_holdings",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "par_threshold_config",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "par_threshold_config",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "payment_installments",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "payment_installments",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "payments",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "payments",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "permissions",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "permissions",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "pool_allocations",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "pool_allocations",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "receipts",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "receipts",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "reconciliation_payments",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "reconciliation_payments",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "reconciliations",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "reconciliations",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "repayment_schedules",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "repayment_schedules",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "risk_assessments",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "risk_assessments",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "role_permissions",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "role_permissions",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "roles",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "roles",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "schema_migrations",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "schema_migrations",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "users",
+      "policyname": "backend_full_access_postgres",
+      "roles": "{postgres}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "users",
+      "policyname": "backend_full_access_service_role",
+      "roles": "{service_role}",
+      "cmd": "ALL",
+      "qual": "true",
+      "with_check": "true"
+    }
+  ],
+  "publicConstraints": [
+    {
+      "table_name": "allocation_policies",
+      "constraint_name": "allocation_policies_approved_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (approved_by) REFERENCES users(id)"
+    },
+    {
+      "table_name": "allocation_policies",
+      "constraint_name": "allocation_policies_check",
+      "type": "c",
+      "definition": "CHECK ((credit_loss_bps + operating_bps + collection_bps + growth_bps) <= 10000)"
+    },
+    {
+      "table_name": "allocation_policies",
+      "constraint_name": "allocation_policies_collection_bps_check",
+      "type": "c",
+      "definition": "CHECK (collection_bps >= 0 AND collection_bps <= 10000)"
+    },
+    {
+      "table_name": "allocation_policies",
+      "constraint_name": "allocation_policies_credit_loss_bps_check",
+      "type": "c",
+      "definition": "CHECK (credit_loss_bps >= 0 AND credit_loss_bps <= 10000)"
+    },
+    {
+      "table_name": "allocation_policies",
+      "constraint_name": "allocation_policies_growth_bps_check",
+      "type": "c",
+      "definition": "CHECK (growth_bps >= 0 AND growth_bps <= 10000)"
+    },
+    {
+      "table_name": "allocation_policies",
+      "constraint_name": "allocation_policies_operating_bps_check",
+      "type": "c",
+      "definition": "CHECK (operating_bps >= 0 AND operating_bps <= 10000)"
+    },
+    {
+      "table_name": "allocation_policies",
+      "constraint_name": "allocation_policies_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "allocation_policies",
+      "constraint_name": "allocation_policies_version_key",
+      "type": "u",
+      "definition": "UNIQUE (version)"
+    },
+    {
+      "table_name": "application_transition_history",
+      "constraint_name": "application_transition_history_actor_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (actor_user_id) REFERENCES users(id)"
+    },
+    {
+      "table_name": "application_transition_history",
+      "constraint_name": "application_transition_history_application_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (application_id) REFERENCES loan_applications(id)"
+    },
+    {
+      "table_name": "application_transition_history",
+      "constraint_name": "application_transition_history_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "audit_events",
+      "constraint_name": "audit_events_actor_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (actor_user_id) REFERENCES users(id)"
+    },
+    {
+      "table_name": "audit_events",
+      "constraint_name": "audit_events_branch_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (branch_id) REFERENCES branches(id)"
+    },
+    {
+      "table_name": "audit_events",
+      "constraint_name": "audit_events_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "branches",
+      "constraint_name": "branches_code_key",
+      "type": "u",
+      "definition": "UNIQUE (code)"
+    },
+    {
+      "table_name": "branches",
+      "constraint_name": "branches_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "businesses",
+      "constraint_name": "businesses_client_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (client_id) REFERENCES clients(id)"
+    },
+    {
+      "table_name": "businesses",
+      "constraint_name": "businesses_client_id_key",
+      "type": "u",
+      "definition": "UNIQUE (client_id)"
+    },
+    {
+      "table_name": "businesses",
+      "constraint_name": "businesses_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "capital_pools",
+      "constraint_name": "capital_pools_balance_check",
+      "type": "c",
+      "definition": "CHECK (balance >= 0)"
+    },
+    {
+      "table_name": "capital_pools",
+      "constraint_name": "capital_pools_branch_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (branch_id) REFERENCES branches(id)"
+    },
+    {
+      "table_name": "capital_pools",
+      "constraint_name": "capital_pools_branch_id_pool_type_key",
+      "type": "u",
+      "definition": "UNIQUE (branch_id, pool_type)"
+    },
+    {
+      "table_name": "capital_pools",
+      "constraint_name": "capital_pools_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "clients",
+      "constraint_name": "clients_branch_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (branch_id) REFERENCES branches(id)"
+    },
+    {
+      "table_name": "clients",
+      "constraint_name": "clients_external_ref_key",
+      "type": "u",
+      "definition": "UNIQUE (external_ref)"
+    },
+    {
+      "table_name": "clients",
+      "constraint_name": "clients_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "collector_assignments",
+      "constraint_name": "collector_assignments_branch_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (branch_id) REFERENCES branches(id)"
+    },
+    {
+      "table_name": "collector_assignments",
+      "constraint_name": "collector_assignments_check",
+      "type": "c",
+      "definition": "CHECK (effective_to IS NULL OR effective_to >= effective_from)"
+    },
+    {
+      "table_name": "collector_assignments",
+      "constraint_name": "collector_assignments_client_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (client_id) REFERENCES clients(id)"
+    },
+    {
+      "table_name": "collector_assignments",
+      "constraint_name": "collector_assignments_officer_id_client_id_route_code_effec_key",
+      "type": "u",
+      "definition": "UNIQUE (officer_id, client_id, route_code, effective_from)"
+    },
+    {
+      "table_name": "collector_assignments",
+      "constraint_name": "collector_assignments_officer_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (officer_id) REFERENCES users(id)"
+    },
+    {
+      "table_name": "collector_assignments",
+      "constraint_name": "collector_assignments_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "collector_assignments",
+      "constraint_name": "collector_assignments_route_code_check",
+      "type": "c",
+      "definition": "CHECK (length(TRIM(BOTH FROM route_code)) >= 1 AND length(TRIM(BOTH FROM route_code)) <= 80)"
+    },
+    {
+      "table_name": "field_collection_records",
+      "constraint_name": "field_collection_records_amount_check",
+      "type": "c",
+      "definition": "CHECK (amount > 0)"
+    },
+    {
+      "table_name": "field_collection_records",
+      "constraint_name": "field_collection_records_branch_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (branch_id) REFERENCES branches(id)"
+    },
+    {
+      "table_name": "field_collection_records",
+      "constraint_name": "field_collection_records_client_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (client_id) REFERENCES clients(id)"
+    },
+    {
+      "table_name": "field_collection_records",
+      "constraint_name": "field_collection_records_collector_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (collector_id) REFERENCES users(id)"
+    },
+    {
+      "table_name": "field_collection_records",
+      "constraint_name": "field_collection_records_idempotency_key_key",
+      "type": "u",
+      "definition": "UNIQUE (idempotency_key)"
+    },
+    {
+      "table_name": "field_collection_records",
+      "constraint_name": "field_collection_records_loan_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (loan_id) REFERENCES loans(id)"
+    },
+    {
+      "table_name": "field_collection_records",
+      "constraint_name": "field_collection_records_local_id_key",
+      "type": "u",
+      "definition": "UNIQUE (local_id)"
+    },
+    {
+      "table_name": "field_collection_records",
+      "constraint_name": "field_collection_records_payment_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (payment_id) REFERENCES payments(id)"
+    },
+    {
+      "table_name": "field_collection_records",
+      "constraint_name": "field_collection_records_payment_id_key",
+      "type": "u",
+      "definition": "UNIQUE (payment_id)"
+    },
+    {
+      "table_name": "field_collection_records",
+      "constraint_name": "field_collection_records_payment_method_check",
+      "type": "c",
+      "definition": "CHECK (payment_method = ANY (ARRAY['cash'::text, 'mobile_money'::text, 'manual'::text]))"
+    },
+    {
+      "table_name": "field_collection_records",
+      "constraint_name": "field_collection_records_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "kyc_records",
+      "constraint_name": "kyc_records_client_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (client_id) REFERENCES clients(id)"
+    },
+    {
+      "table_name": "kyc_records",
+      "constraint_name": "kyc_records_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "kyc_records",
+      "constraint_name": "kyc_records_reviewed_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (reviewed_by) REFERENCES users(id)"
+    },
+    {
+      "table_name": "ledger_entries",
+      "constraint_name": "ledger_entries_amount_check",
+      "type": "c",
+      "definition": "CHECK (amount > 0)"
+    },
+    {
+      "table_name": "ledger_entries",
+      "constraint_name": "ledger_entries_balanced",
+      "type": "t",
+      "definition": "TRIGGER DEFERRABLE INITIALLY DEFERRED"
+    },
+    {
+      "table_name": "ledger_entries",
+      "constraint_name": "ledger_entries_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "ledger_entries",
+      "constraint_name": "ledger_entries_transaction_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (transaction_id) REFERENCES ledger_transactions(id)"
+    },
+    {
+      "table_name": "ledger_transactions",
+      "constraint_name": "ledger_transactions_idempotency_key_key",
+      "type": "u",
+      "definition": "UNIQUE (idempotency_key)"
+    },
+    {
+      "table_name": "ledger_transactions",
+      "constraint_name": "ledger_transactions_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "ledger_transactions",
+      "constraint_name": "ledger_transactions_posted_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (posted_by) REFERENCES users(id)"
+    },
+    {
+      "table_name": "loan_applications",
+      "constraint_name": "loan_applications_approved_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (approved_by) REFERENCES users(id)"
+    },
+    {
+      "table_name": "loan_applications",
+      "constraint_name": "loan_applications_branch_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (branch_id) REFERENCES branches(id)"
+    },
+    {
+      "table_name": "loan_applications",
+      "constraint_name": "loan_applications_client_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (client_id) REFERENCES clients(id)"
+    },
+    {
+      "table_name": "loan_applications",
+      "constraint_name": "loan_applications_created_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (created_by) REFERENCES users(id)"
+    },
+    {
+      "table_name": "loan_applications",
+      "constraint_name": "loan_applications_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "loan_applications",
+      "constraint_name": "loan_applications_product_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (product_id) REFERENCES loan_products(id)"
+    },
+    {
+      "table_name": "loan_applications",
+      "constraint_name": "loan_applications_requested_amount_check",
+      "type": "c",
+      "definition": "CHECK (requested_amount > 0)"
+    },
+    {
+      "table_name": "loan_applications",
+      "constraint_name": "loan_applications_risk_assessment_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (risk_assessment_id) REFERENCES risk_assessments(id)"
+    },
+    {
+      "table_name": "loan_disbursements",
+      "constraint_name": "loan_disbursements_amount_check",
+      "type": "c",
+      "definition": "CHECK (amount > 0)"
+    },
+    {
+      "table_name": "loan_disbursements",
+      "constraint_name": "loan_disbursements_disbursement_reference_key",
+      "type": "u",
+      "definition": "UNIQUE (disbursement_reference)"
+    },
+    {
+      "table_name": "loan_disbursements",
+      "constraint_name": "loan_disbursements_idempotency_key_key",
+      "type": "u",
+      "definition": "UNIQUE (idempotency_key)"
+    },
+    {
+      "table_name": "loan_disbursements",
+      "constraint_name": "loan_disbursements_loan_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (loan_id) REFERENCES loans(id)"
+    },
+    {
+      "table_name": "loan_disbursements",
+      "constraint_name": "loan_disbursements_loan_id_key",
+      "type": "u",
+      "definition": "UNIQUE (loan_id)"
+    },
+    {
+      "table_name": "loan_disbursements",
+      "constraint_name": "loan_disbursements_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "loan_disbursements",
+      "constraint_name": "loan_disbursements_posted_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (posted_by) REFERENCES users(id)"
+    },
+    {
+      "table_name": "loan_products",
+      "constraint_name": "loan_products_code_key",
+      "type": "u",
+      "definition": "UNIQUE (code)"
+    },
+    {
+      "table_name": "loan_products",
+      "constraint_name": "loan_products_installments_positive",
+      "type": "c",
+      "definition": "CHECK (installments > 0)"
+    },
+    {
+      "table_name": "loan_products",
+      "constraint_name": "loan_products_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "loan_products",
+      "constraint_name": "loan_products_rate_non_negative",
+      "type": "c",
+      "definition": "CHECK (annual_rate_percent >= 0::numeric)"
+    },
+    {
+      "table_name": "loan_products",
+      "constraint_name": "loan_products_repayment_cycle_valid",
+      "type": "c",
+      "definition": "CHECK (repayment_cycle = ANY (ARRAY['monthly'::text, 'biweekly'::text]))"
+    },
+    {
+      "table_name": "loans",
+      "constraint_name": "loans_application_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (application_id) REFERENCES loan_applications(id)"
+    },
+    {
+      "table_name": "loans",
+      "constraint_name": "loans_application_id_key",
+      "type": "u",
+      "definition": "UNIQUE (application_id)"
+    },
+    {
+      "table_name": "loans",
+      "constraint_name": "loans_branch_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (branch_id) REFERENCES branches(id)"
+    },
+    {
+      "table_name": "loans",
+      "constraint_name": "loans_client_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (client_id) REFERENCES clients(id)"
+    },
+    {
+      "table_name": "loans",
+      "constraint_name": "loans_outstanding_principal_check",
+      "type": "c",
+      "definition": "CHECK (outstanding_principal >= 0)"
+    },
+    {
+      "table_name": "loans",
+      "constraint_name": "loans_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "loans",
+      "constraint_name": "loans_principal_amount_check",
+      "type": "c",
+      "definition": "CHECK (principal_amount > 0)"
+    },
+    {
+      "table_name": "overpayment_holdings",
+      "constraint_name": "overpayment_holdings_amount_check",
+      "type": "c",
+      "definition": "CHECK (amount > 0)"
+    },
+    {
+      "table_name": "overpayment_holdings",
+      "constraint_name": "overpayment_holdings_branch_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (branch_id) REFERENCES branches(id)"
+    },
+    {
+      "table_name": "overpayment_holdings",
+      "constraint_name": "overpayment_holdings_loan_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (loan_id) REFERENCES loans(id)"
+    },
+    {
+      "table_name": "overpayment_holdings",
+      "constraint_name": "overpayment_holdings_payment_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (payment_id) REFERENCES payments(id)"
+    },
+    {
+      "table_name": "overpayment_holdings",
+      "constraint_name": "overpayment_holdings_payment_id_key",
+      "type": "u",
+      "definition": "UNIQUE (payment_id)"
+    },
+    {
+      "table_name": "overpayment_holdings",
+      "constraint_name": "overpayment_holdings_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "overpayment_holdings",
+      "constraint_name": "overpayment_holdings_status_check",
+      "type": "c",
+      "definition": "CHECK (status = ANY (ARRAY['held'::text, 'applied'::text, 'refunded'::text]))"
+    },
+    {
+      "table_name": "par_threshold_config",
+      "constraint_name": "par_threshold_config_check",
+      "type": "c",
+      "definition": "CHECK (par60_days > par30_days)"
+    },
+    {
+      "table_name": "par_threshold_config",
+      "constraint_name": "par_threshold_config_check1",
+      "type": "c",
+      "definition": "CHECK (par90_days > par60_days)"
+    },
+    {
+      "table_name": "par_threshold_config",
+      "constraint_name": "par_threshold_config_id_check",
+      "type": "c",
+      "definition": "CHECK (id = 1)"
+    },
+    {
+      "table_name": "par_threshold_config",
+      "constraint_name": "par_threshold_config_par30_days_check",
+      "type": "c",
+      "definition": "CHECK (par30_days > 0)"
+    },
+    {
+      "table_name": "par_threshold_config",
+      "constraint_name": "par_threshold_config_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "par_threshold_config",
+      "constraint_name": "par_threshold_config_updated_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (updated_by) REFERENCES users(id)"
+    },
+    {
+      "table_name": "payment_installments",
+      "constraint_name": "payment_installments_interest_amount_check",
+      "type": "c",
+      "definition": "CHECK (interest_amount >= 0)"
+    },
+    {
+      "table_name": "payment_installments",
+      "constraint_name": "payment_installments_payment_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (payment_id) REFERENCES payments(id)"
+    },
+    {
+      "table_name": "payment_installments",
+      "constraint_name": "payment_installments_payment_id_schedule_id_key",
+      "type": "u",
+      "definition": "UNIQUE (payment_id, schedule_id)"
+    },
+    {
+      "table_name": "payment_installments",
+      "constraint_name": "payment_installments_penalty_amount_check",
+      "type": "c",
+      "definition": "CHECK (penalty_amount >= 0)"
+    },
+    {
+      "table_name": "payment_installments",
+      "constraint_name": "payment_installments_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "payment_installments",
+      "constraint_name": "payment_installments_principal_amount_check",
+      "type": "c",
+      "definition": "CHECK (principal_amount >= 0)"
+    },
+    {
+      "table_name": "payment_installments",
+      "constraint_name": "payment_installments_schedule_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (schedule_id) REFERENCES repayment_schedules(id)"
+    },
+    {
+      "table_name": "payments",
+      "constraint_name": "payments_amount_check",
+      "type": "c",
+      "definition": "CHECK (amount > 0)"
+    },
+    {
+      "table_name": "payments",
+      "constraint_name": "payments_branch_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (branch_id) REFERENCES branches(id)"
+    },
+    {
+      "table_name": "payments",
+      "constraint_name": "payments_charge_amount_check",
+      "type": "c",
+      "definition": "CHECK (charge_amount >= 0)"
+    },
+    {
+      "table_name": "payments",
+      "constraint_name": "payments_idempotency_key_key",
+      "type": "u",
+      "definition": "UNIQUE (idempotency_key)"
+    },
+    {
+      "table_name": "payments",
+      "constraint_name": "payments_interest_amount_check",
+      "type": "c",
+      "definition": "CHECK (interest_amount >= 0)"
+    },
+    {
+      "table_name": "payments",
+      "constraint_name": "payments_loan_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (loan_id) REFERENCES loans(id)"
+    },
+    {
+      "table_name": "payments",
+      "constraint_name": "payments_overpayment_amount_check",
+      "type": "c",
+      "definition": "CHECK (overpayment_amount >= 0)"
+    },
+    {
+      "table_name": "payments",
+      "constraint_name": "payments_penalty_amount_check",
+      "type": "c",
+      "definition": "CHECK (penalty_amount >= 0)"
+    },
+    {
+      "table_name": "payments",
+      "constraint_name": "payments_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "payments",
+      "constraint_name": "payments_principal_amount_check",
+      "type": "c",
+      "definition": "CHECK (principal_amount >= 0)"
+    },
+    {
+      "table_name": "payments",
+      "constraint_name": "payments_receipt_reference_key",
+      "type": "u",
+      "definition": "UNIQUE (receipt_reference)"
+    },
+    {
+      "table_name": "payments",
+      "constraint_name": "payments_recorded_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (recorded_by) REFERENCES users(id)"
+    },
+    {
+      "table_name": "payments",
+      "constraint_name": "payments_schedule_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (schedule_id) REFERENCES repayment_schedules(id)"
+    },
+    {
+      "table_name": "permissions",
+      "constraint_name": "permissions_code_key",
+      "type": "u",
+      "definition": "UNIQUE (code)"
+    },
+    {
+      "table_name": "permissions",
+      "constraint_name": "permissions_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "pool_allocations",
+      "constraint_name": "pool_allocations_amount_check",
+      "type": "c",
+      "definition": "CHECK (amount > 0)"
+    },
+    {
+      "table_name": "pool_allocations",
+      "constraint_name": "pool_allocations_capital_pool_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (capital_pool_id) REFERENCES capital_pools(id)"
+    },
+    {
+      "table_name": "pool_allocations",
+      "constraint_name": "pool_allocations_ledger_transaction_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (ledger_transaction_id) REFERENCES ledger_transactions(id)"
+    },
+    {
+      "table_name": "pool_allocations",
+      "constraint_name": "pool_allocations_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "pool_allocations",
+      "constraint_name": "pool_allocations_policy_version_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (policy_version) REFERENCES allocation_policies(version)"
+    },
+    {
+      "table_name": "receipts",
+      "constraint_name": "receipts_payment_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (payment_id) REFERENCES payments(id)"
+    },
+    {
+      "table_name": "receipts",
+      "constraint_name": "receipts_payment_id_key",
+      "type": "u",
+      "definition": "UNIQUE (payment_id)"
+    },
+    {
+      "table_name": "receipts",
+      "constraint_name": "receipts_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "receipts",
+      "constraint_name": "receipts_receipt_reference_key",
+      "type": "u",
+      "definition": "UNIQUE (receipt_reference)"
+    },
+    {
+      "table_name": "reconciliation_payments",
+      "constraint_name": "reconciliation_payments_payment_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (payment_id) REFERENCES payments(id)"
+    },
+    {
+      "table_name": "reconciliation_payments",
+      "constraint_name": "reconciliation_payments_payment_id_key",
+      "type": "u",
+      "definition": "UNIQUE (payment_id)"
+    },
+    {
+      "table_name": "reconciliation_payments",
+      "constraint_name": "reconciliation_payments_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (reconciliation_id, payment_id)"
+    },
+    {
+      "table_name": "reconciliation_payments",
+      "constraint_name": "reconciliation_payments_reconciliation_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (reconciliation_id) REFERENCES reconciliations(id)"
+    },
+    {
+      "table_name": "reconciliations",
+      "constraint_name": "reconciliations_batch_reference_key",
+      "type": "u",
+      "definition": "UNIQUE (batch_reference)"
+    },
+    {
+      "table_name": "reconciliations",
+      "constraint_name": "reconciliations_branch_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (branch_id) REFERENCES branches(id)"
+    },
+    {
+      "table_name": "reconciliations",
+      "constraint_name": "reconciliations_decision_reason_length",
+      "type": "c",
+      "definition": "CHECK (decision_reason IS NULL OR length(TRIM(BOTH FROM decision_reason)) >= 1 AND length(TRIM(BOTH FROM decision_reason)) <= 500)"
+    },
+    {
+      "table_name": "reconciliations",
+      "constraint_name": "reconciliations_expected_amount_check",
+      "type": "c",
+      "definition": "CHECK (expected_amount >= 0)"
+    },
+    {
+      "table_name": "reconciliations",
+      "constraint_name": "reconciliations_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "reconciliations",
+      "constraint_name": "reconciliations_recorded_amount_check",
+      "type": "c",
+      "definition": "CHECK (recorded_amount >= 0)"
+    },
+    {
+      "table_name": "reconciliations",
+      "constraint_name": "reconciliations_reviewed_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (reviewed_by) REFERENCES users(id)"
+    },
+    {
+      "table_name": "reconciliations",
+      "constraint_name": "reconciliations_submitted_amount_check",
+      "type": "c",
+      "definition": "CHECK (submitted_amount >= 0)"
+    },
+    {
+      "table_name": "reconciliations",
+      "constraint_name": "reconciliations_submitted_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (submitted_by) REFERENCES users(id)"
+    },
+    {
+      "table_name": "repayment_schedules",
+      "constraint_name": "repayment_schedules_charge_due_check",
+      "type": "c",
+      "definition": "CHECK (charge_due >= 0)"
+    },
+    {
+      "table_name": "repayment_schedules",
+      "constraint_name": "repayment_schedules_charge_paid_check",
+      "type": "c",
+      "definition": "CHECK (charge_paid >= 0)"
+    },
+    {
+      "table_name": "repayment_schedules",
+      "constraint_name": "repayment_schedules_interest_due_check",
+      "type": "c",
+      "definition": "CHECK (interest_due >= 0)"
+    },
+    {
+      "table_name": "repayment_schedules",
+      "constraint_name": "repayment_schedules_interest_paid_check",
+      "type": "c",
+      "definition": "CHECK (interest_paid >= 0)"
+    },
+    {
+      "table_name": "repayment_schedules",
+      "constraint_name": "repayment_schedules_loan_id_due_on_key",
+      "type": "u",
+      "definition": "UNIQUE (loan_id, due_on)"
+    },
+    {
+      "table_name": "repayment_schedules",
+      "constraint_name": "repayment_schedules_loan_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (loan_id) REFERENCES loans(id)"
+    },
+    {
+      "table_name": "repayment_schedules",
+      "constraint_name": "repayment_schedules_penalty_due_check",
+      "type": "c",
+      "definition": "CHECK (penalty_due >= 0)"
+    },
+    {
+      "table_name": "repayment_schedules",
+      "constraint_name": "repayment_schedules_penalty_paid_check",
+      "type": "c",
+      "definition": "CHECK (penalty_paid >= 0)"
+    },
+    {
+      "table_name": "repayment_schedules",
+      "constraint_name": "repayment_schedules_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "repayment_schedules",
+      "constraint_name": "repayment_schedules_principal_due_check",
+      "type": "c",
+      "definition": "CHECK (principal_due >= 0)"
+    },
+    {
+      "table_name": "repayment_schedules",
+      "constraint_name": "repayment_schedules_principal_paid_check",
+      "type": "c",
+      "definition": "CHECK (principal_paid >= 0)"
+    },
+    {
+      "table_name": "repayment_schedules",
+      "constraint_name": "repayment_schedules_status_check",
+      "type": "c",
+      "definition": "CHECK (status = ANY (ARRAY['open'::text, 'paid'::text]))"
+    },
+    {
+      "table_name": "risk_assessments",
+      "constraint_name": "risk_assessments_application_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (application_id) REFERENCES loan_applications(id)"
+    },
+    {
+      "table_name": "risk_assessments",
+      "constraint_name": "risk_assessments_application_id_key",
+      "type": "u",
+      "definition": "UNIQUE (application_id)"
+    },
+    {
+      "table_name": "risk_assessments",
+      "constraint_name": "risk_assessments_assessed_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (assessed_by) REFERENCES users(id)"
+    },
+    {
+      "table_name": "risk_assessments",
+      "constraint_name": "risk_assessments_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "risk_assessments",
+      "constraint_name": "risk_assessments_score_check",
+      "type": "c",
+      "definition": "CHECK (score >= 0 AND score <= 100)"
+    },
+    {
+      "table_name": "role_permissions",
+      "constraint_name": "role_permissions_permission_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (permission_id) REFERENCES permissions(id)"
+    },
+    {
+      "table_name": "role_permissions",
+      "constraint_name": "role_permissions_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (role_id, permission_id)"
+    },
+    {
+      "table_name": "role_permissions",
+      "constraint_name": "role_permissions_role_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (role_id) REFERENCES roles(id)"
+    },
+    {
+      "table_name": "roles",
+      "constraint_name": "roles_code_key",
+      "type": "u",
+      "definition": "UNIQUE (code)"
+    },
+    {
+      "table_name": "roles",
+      "constraint_name": "roles_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "schema_migrations",
+      "constraint_name": "schema_migrations_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (filename)"
+    },
+    {
+      "table_name": "users",
+      "constraint_name": "users_branch_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (branch_id) REFERENCES branches(id)"
+    },
+    {
+      "table_name": "users",
+      "constraint_name": "users_client_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (client_id) REFERENCES clients(id)"
+    },
+    {
+      "table_name": "users",
+      "constraint_name": "users_email_key",
+      "type": "u",
+      "definition": "UNIQUE (email)"
+    },
+    {
+      "table_name": "users",
+      "constraint_name": "users_firebase_uid_key",
+      "type": "u",
+      "definition": "UNIQUE (firebase_uid)"
+    },
+    {
+      "table_name": "users",
+      "constraint_name": "users_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "users",
+      "constraint_name": "users_role_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (role_id) REFERENCES roles(id)"
+    }
+  ],
+  "publicFunctions": [
+    {
+      "function_name": "reject_ledger_history_mutation",
+      "arguments": "",
+      "definition": "CREATE OR REPLACE FUNCTION public.reject_ledger_history_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\r\nBEGIN\r\n  RAISE EXCEPTION 'ledger history is append-only';\r\nEND;\r\n$function$\n",
+      "settings": "{}"
+    },
+    {
+      "function_name": "validate_ledger_transaction_balance",
+      "arguments": "",
+      "definition": "CREATE OR REPLACE FUNCTION public.validate_ledger_transaction_balance()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\r\nDECLARE\r\n  debit_total bigint;\r\n  credit_total bigint;\r\nBEGIN\r\n  SELECT COALESCE(SUM(amount) FILTER (WHERE side = 'debit'), 0),\r\n         COALESCE(SUM(amount) FILTER (WHERE side = 'credit'), 0)\r\n    INTO debit_total, credit_total\r\n    FROM ledger_entries WHERE transaction_id = NEW.transaction_id;\r\n  IF debit_total <> credit_total THEN\r\n    RAISE EXCEPTION 'ledger transaction % is unbalanced: debits %, credits %', NEW.transaction_id, debit_total, credit_total;\r\n  END IF;\r\n  RETURN NEW;\r\nEND;\r\n$function$\n",
+      "settings": "{}"
+    }
+  ],
+  "publicTriggers": [
+    {
+      "schema_name": "public",
+      "table_name": "ledger_entries",
+      "trigger_name": "ledger_entries_balanced",
+      "enabled": "O",
+      "definition": "CREATE CONSTRAINT TRIGGER ledger_entries_balanced AFTER INSERT OR UPDATE ON ledger_entries DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION validate_ledger_transaction_balance()"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ledger_entries",
+      "trigger_name": "ledger_entries_no_update",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER ledger_entries_no_update BEFORE DELETE OR UPDATE ON ledger_entries FOR EACH ROW EXECUTE FUNCTION reject_ledger_history_mutation()"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ledger_transactions",
+      "trigger_name": "ledger_transactions_no_update",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER ledger_transactions_no_update BEFORE DELETE OR UPDATE ON ledger_transactions FOR EACH ROW EXECUTE FUNCTION reject_ledger_history_mutation()"
+    }
+  ],
+  "managedNonInternalTriggerCount": 12,
+  "notes": [
+    "Metadata inventory only, not a restorable pg_dump or data backup.",
+    "No row contents, credentials, or secrets included.",
+    "Supabase-managed schemas are inventoried but remain platform-managed."
+  ]
+}

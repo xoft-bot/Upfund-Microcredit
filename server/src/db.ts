@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { getDatabaseConnectionString, isProductionRuntime } from './config.js';
 
 const { Pool } = pg;
@@ -53,10 +54,40 @@ export function summarizeDatabaseError(error: unknown): DatabaseErrorDiagnostic 
   };
 }
 
-export const pool = new Pool(getDatabasePoolSettings());
+const workerRuntime = process.env.CLOUDFLARE_WORKER === 'true';
+const requestPoolContext = new AsyncLocalStorage<pg.Pool>();
+const longRunningServerPool = workerRuntime ? undefined : new Pool(getDatabasePoolSettings());
 
-pool.on('error', (error) => {
+function logPoolError(error: Error): void {
   console.error(JSON.stringify({ event: 'database_pool_error', ...summarizeDatabaseError(error) }));
+}
+
+if (longRunningServerPool) longRunningServerPool.on('error', logPoolError);
+
+/** A single invocation-scoped pool lets existing route code use pg.Pool APIs
+ * while Hyperdrive owns the durable cross-request connection pooling. */
+export function createRequestDatabasePool(connectionString: string): pg.Pool {
+  const requestPool = new Pool({ ...getDatabasePoolSettings(), connectionString, max: 1 });
+  requestPool.on('error', logPoolError);
+  return requestPool;
+}
+
+export function runWithDatabasePool<T>(requestPool: pg.Pool, callback: () => Promise<T>): Promise<T> {
+  return requestPoolContext.run(requestPool, callback);
+}
+
+// Keep commonly-spied methods as real proxy-target properties so unit tests
+// can replace them, while normal calls still forward to the active pool.
+const poolForwardingTarget = { query: undefined, connect: undefined } as unknown as pg.Pool;
+export const pool = new Proxy(poolForwardingTarget, {
+  get(target, property, receiver) {
+    const override = Reflect.get(target, property, receiver) as unknown;
+    if (override !== undefined) return override;
+    const activePool = requestPoolContext.getStore() ?? longRunningServerPool;
+    if (!activePool) throw new Error('REQUEST_DATABASE_CONTEXT_REQUIRED');
+    const value = Reflect.get(activePool, property, activePool) as unknown;
+    return typeof value === 'function' ? value.bind(activePool) : value;
+  },
 });
 
 export type DbClient = pg.PoolClient;

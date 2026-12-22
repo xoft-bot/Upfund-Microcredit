@@ -139,7 +139,8 @@ describe('Batch 1 scoped collection and reconciliation queries', () => {
   });
 });
 
-describe('resolveDatabaseUser identity resolution (real database)', () => {
+const hasConfiguredDatabase = Boolean(process.env.DATABASE_URL || process.env.PGURI);
+describe.skipIf(!hasConfiguredDatabase)('resolveDatabaseUser identity resolution (real database)', () => {
   it('does not authenticate a different Firebase account that merely shares an existing active user\'s email', async () => {
     // Regression test for the account-takeover vector: resolveDatabaseUser
     // used to fall back to matching on email (and on a raw DB id) when the

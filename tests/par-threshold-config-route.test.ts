@@ -37,10 +37,10 @@ describe('GET /api/v1/reporting/par-thresholds', () => {
 });
 
 describe('PATCH /api/v1/reporting/par-thresholds', () => {
-  it('allows accountant to update, and audit-logs it', async () => {
-    const client = { query: vi.fn().mockResolvedValue({ rows: [{ par30_days: 15, par60_days: 45, par90_days: 75, updated_by: 'db-accountant', updated_at: '2026-02-01T00:00:00.000Z' }], rowCount: 1 }), release: vi.fn() };
+  it('allows admin to update, and audit-logs it', async () => {
+    const client = { query: vi.fn().mockResolvedValue({ rows: [{ par30_days: 15, par60_days: 45, par90_days: 75, updated_by: 'db-admin', updated_at: '2026-02-01T00:00:00.000Z' }], rowCount: 1 }), release: vi.fn() };
     vi.spyOn(pool, 'connect').mockResolvedValue(client as never);
-    const app = appFor('accountant', 'branch-a');
+    const app = appFor('admin', null);
 
     const response = await app.inject({
       method: 'PATCH',
@@ -70,10 +70,8 @@ describe('PATCH /api/v1/reporting/par-thresholds', () => {
     await app.close();
   });
 
-  it('rejects a non-increasing threshold order', async () => {
-    const client = { query: vi.fn(), release: vi.fn() };
-    vi.spyOn(pool, 'connect').mockResolvedValue(client as never);
-    const app = appFor('accountant', 'branch-a');
+  it('rejects a non-increasing threshold order for an admin', async () => {
+    const app = appFor('admin', null);
 
     const response = await app.inject({
       method: 'PATCH',

@@ -1,0 +1,31 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "upfund",
+	"main": "cloudflare/worker.ts",
+	"compatibility_date": "2026-12-10",
+	"compatibility_flags": ["nodejs_compat"],
+	"workers_dev": true,
+	"triggers": {
+		"crons": ["0 0 */3 * *"]
+	},
+	"vars": {
+		"FIREBASE_PROJECT_ID": "upfundmicrocredit",
+		"FIREBASE_API_KEY": "AIzaSyAFphUfaJcA1NRbUYxHZLeCpVbpqqtGmCU"
+	},
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "bd25ef5cc3d641d891d291936f23036b"
+		}
+	],
+	"assets": {
+		"directory": "./client/dist/",
+		"binding": "ASSETS",
+		"not_found_handling": "single-page-application",
+		"run_worker_first": [
+			"/api",
+			"/api/*",
+			"/health"
+		]
+	}
+}

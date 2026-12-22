@@ -1,4 +1,6 @@
 import Fastify from 'fastify';
+import { createServer, type ServerOptions } from 'node:http';
+import type { FastifyServerFactory, FastifyServerFactoryHandler } from 'fastify';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
@@ -20,11 +22,32 @@ import { registerCollectorReportingRoutes } from './routes/collectorReporting.js
 import { registerReadApiRoutes } from './routes/readApis.js';
 import { registerBranchRoutes } from './routes/branches.js';
 import { registerParThresholdConfigRoutes } from './routes/parThresholdConfig.js';
+import { registerLoanProductConfigRoutes } from './routes/loanProductConfig.js';
 import { registerCollectorAssignmentRoutes } from './routes/collectorAssignments.js';
+import { registerApplicationSecurityRoutes } from './routes/applicationSecurity.js';
+import { registerLoanRestructuringRoutes } from './routes/loanRestructuring.js';
+import { registerClientImportRoutes } from './routes/clientImport.js';
+import { registerAccountingRoutes } from './routes/accounting.js';
 import { isProductionRuntime, validateRuntimeConfig } from './config.js';
 
-export function buildApp(options: { tokenVerifier?: TokenVerifier; userResolver?: UserResolver } = {}) {
-  const app = Fastify({ logger: process.env.NODE_ENV !== 'test' });
+const workerServerFactory: FastifyServerFactory = (handler, options) => {
+  const httpOptions = { ...options };
+  delete httpOptions.keepAliveTimeout;
+  delete httpOptions.requestTimeout;
+  delete httpOptions.maxHeaderSize;
+  delete httpOptions.insecureHTTPParser;
+  delete httpOptions.connectionsCheckingInterval;
+  const server = createServer(httpOptions as ServerOptions, handler as FastifyServerFactoryHandler);
+  // Cloudflare's node:http server cannot start connection timers in module startup.
+  server.setTimeout = () => server;
+  return server;
+};
+
+export function buildApp(options: { tokenVerifier?: TokenVerifier; userResolver?: UserResolver; logger?: boolean; workerRuntime?: boolean } = {}) {
+  const app = Fastify({
+    logger: options.logger ?? process.env.NODE_ENV !== 'test',
+    ...(options.workerRuntime ? { serverFactory: workerServerFactory } : {}),
+  });
   const runtimeConfig = validateRuntimeConfig();
   app.register(cors, { origin: runtimeConfig.allowedOrigins.length ? runtimeConfig.allowedOrigins : false });
   app.register(helmet, {
@@ -63,6 +86,11 @@ export function buildApp(options: { tokenVerifier?: TokenVerifier; userResolver?
   registerBranchRoutes(app, options.tokenVerifier, options.userResolver);
   registerCollectorAssignmentRoutes(app, options.tokenVerifier, options.userResolver);
   registerParThresholdConfigRoutes(app, options.tokenVerifier, options.userResolver);
+  registerLoanProductConfigRoutes(app, options.tokenVerifier, options.userResolver);
+  registerApplicationSecurityRoutes(app, options.tokenVerifier, options.userResolver);
+  registerLoanRestructuringRoutes(app, options.tokenVerifier, options.userResolver);
+  registerClientImportRoutes(app, options.tokenVerifier, options.userResolver);
+  registerAccountingRoutes(app, options.tokenVerifier, options.userResolver);
   const auth = authMiddleware(options.tokenVerifier, options.userResolver);
   if (process.env.NODE_ENV !== 'production') {
   app.post('/api/stage1/commands/audit-ledger', {

@@ -12,6 +12,7 @@ const LoanRecord = lazy(() => import('./pages/LoanRecord.js'));
 const ClientRecord = lazy(() => import('./pages/ClientRecord.js'));
 const NewApplication = lazy(() => import('./pages/NewApplication.js'));
 const NewClient = lazy(() => import('./pages/NewClient.js'));
+const ClientImportPage = lazy(() => import('./pages/ClientImportPage.js'));
 const ManagerAnalyticsDashboard = lazy(async () => { const module = await import('./components/portals/ManagerAnalyticsDashboard.js'); return { default: module.ManagerAnalyticsDashboard }; });
 const AccountantAuditDashboard = lazy(async () => { const module = await import('./components/portals/AccountantAuditDashboard.js'); return { default: module.AccountantAuditDashboard }; });
 const MarketingProductReach = lazy(async () => { const module = await import('./components/portals/MarketingProductReach.js'); return { default: module.MarketingProductReach }; });
@@ -55,6 +56,7 @@ export function AppRoutes({ shell, collectorHome, reconciliation, accountantReco
           <Route path="loans/:queue?" element={<QueuePage module="loans" />} />
           <Route path="clients" element={<QueuePage module="clients" />} />
           <Route path="clients/new" element={<NewClient />} />
+          <Route path="clients/import" element={<ClientImportPage />} />
           <Route path="clients/:id" element={<ClientRecord />} />
 
           <Route path="collections" element={role === 'collector' ? collectorHome : manager ? assignmentManager : <Placeholder title="Collections" phase={4} />} />

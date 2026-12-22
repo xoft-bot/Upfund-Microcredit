@@ -98,7 +98,7 @@ suite('Stage 2 atomic payment and reconciliation', () => {
       );
       expect(ledger.rows).toEqual(expect.arrayContaining([
         { account_code: 'cash.manual', side: 'debit', amount: '135000' },
-        { account_code: 'loan.principal', side: 'credit', amount: '100000' },
+        { account_code: 'loan.receivable', side: 'credit', amount: '100000' },
         { account_code: 'realized.penalty', side: 'credit', amount: '5000' },
         { account_code: 'realized.interest', side: 'credit', amount: '20000' },
         { account_code: 'overpayment.holding', side: 'credit', amount: '10000' },

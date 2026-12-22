@@ -4,6 +4,7 @@ export interface ProductTerms {
   annualRatePercent: number;
   installments: number;
   repaymentCycle: 'monthly' | 'biweekly';
+  gracePeriodDays: number;
 }
 
 export interface ScheduleRow {
@@ -13,19 +14,19 @@ export interface ScheduleRow {
 }
 
 export async function loadProductTerms(client: DbClient, productId: string): Promise<ProductTerms> {
-  const result = await client.query<{ annual_rate_percent: string; installments: number; repayment_cycle: 'monthly' | 'biweekly' }>(
-    `SELECT annual_rate_percent, installments, repayment_cycle FROM loan_products WHERE id = $1`,
+  const result = await client.query<{ annual_rate_percent: string; installments: number; repayment_cycle: 'monthly' | 'biweekly'; grace_period_days: number }>(
+    `SELECT annual_rate_percent, installments, repayment_cycle, grace_period_days FROM loan_products WHERE id = $1`,
     [productId],
   );
   if (!result.rowCount) throw new Error('LOAN_PRODUCT_NOT_FOUND');
   const row = result.rows[0];
-  return { annualRatePercent: Number(row.annual_rate_percent), installments: row.installments, repaymentCycle: row.repayment_cycle };
+  return { annualRatePercent: Number(row.annual_rate_percent), installments: row.installments, repaymentCycle: row.repayment_cycle, gracePeriodDays: row.grace_period_days };
 }
 
 export function buildRepaymentSchedule(principal: number, terms: ProductTerms, anchorDate: Date): ScheduleRow[] {
   const cycleDays = terms.repaymentCycle === 'monthly' ? 30 : 14;
   const totalDays = cycleDays * terms.installments;
-  const totalInterest = Math.round(principal * (terms.annualRatePercent / 100) * (totalDays / 365));
+  const totalInterest = Math.round(principal * (terms.annualRatePercent / 100) * (totalDays / 360));
   const basePrincipal = Math.floor(principal / terms.installments);
   const baseInterest = Math.floor(totalInterest / terms.installments);
 

@@ -250,8 +250,8 @@ export async function getPortalOverview(actor: Actor): Promise<PortalOverview> {
         ORDER BY c.created_at DESC LIMIT 50`,
       clientScope.values,
     ),
-    pool.query<{ id: string; code: string; name: string; currency: string; active: boolean; annual_rate_percent: string; installments: number; repayment_cycle: 'monthly' | 'biweekly' }>(
-      `SELECT id, code, name, currency, active, annual_rate_percent, installments, repayment_cycle
+    pool.query<{ id: string; code: string; name: string; currency: string; active: boolean; annual_rate_percent: string; installments: number; repayment_cycle: 'monthly' | 'biweekly'; grace_period_days: number }>(
+      `SELECT id, code, name, currency, active, annual_rate_percent, installments, repayment_cycle, grace_period_days
          FROM loan_products WHERE active = true ORDER BY name`,
     ),
   ]);
@@ -304,6 +304,7 @@ export async function getPortalOverview(actor: Actor): Promise<PortalOverview> {
       annualRatePercent: toNumber(row.annual_rate_percent),
       installments: row.installments,
       repaymentCycle: row.repayment_cycle,
+      gracePeriodDays: row.grace_period_days,
     })),
   };
 }
@@ -505,9 +506,9 @@ export async function decideApplication(actor: Actor, applicationId: string, inp
     let loanId: string | undefined;
     if (input.decision === 'approve') {
       const loan = await client.query<{ id: string }>(
-        `INSERT INTO loans (application_id, client_id, branch_id, principal_amount, outstanding_principal, status)
-         VALUES ($1, $2, $3, $4, $4, 'approved') RETURNING id`,
-        [applicationId, application.client_id, application.branch_id, application.requested_amount],
+        `INSERT INTO loans (application_id, client_id, branch_id, principal_amount, outstanding_principal, status, grace_period_days)
+         VALUES ($1, $2, $3, $4, $4, 'approved', (SELECT grace_period_days FROM loan_products WHERE id = $5)) RETURNING id`,
+        [applicationId, application.client_id, application.branch_id, application.requested_amount, application.product_id],
       );
       loanId = loan.rows[0].id;
       const productTerms = await loadProductTerms(client, application.product_id);

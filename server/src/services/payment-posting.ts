@@ -309,7 +309,7 @@ export async function postManualPaymentOnClient(client: DbClient, input: ManualP
     );
   }
   const creditLines = [
-    { accountCode: 'loan.principal', side: 'credit' as const, amount: allocation.principalAmount },
+    { accountCode: 'loan.receivable', side: 'credit' as const, amount: allocation.principalAmount },
     { accountCode: 'realized.penalty', side: 'credit' as const, amount: allocation.penaltyAmount },
     { accountCode: 'realized.interest', side: 'credit' as const, amount: allocation.interestAmount },
     { accountCode: 'overpayment.holding', side: 'credit' as const, amount: allocation.overpaymentAmount },

@@ -59,6 +59,26 @@ export interface SessionProfile { userId: string; firebaseUid: string; role: str
 export interface BranchOption { id: string; code: string; name: string; }
 export interface PortalApplication { id: string; clientId: string; clientName: string; productName: string; branchId: string; requestedAmount: number; status: string; createdAt: string; submittedAt: string | null; }
 export interface ApplicationTimelineEntry { id: string; fromState: string | null; toState: string; actorUserId: string | null; reason: string | null; createdAt: string; }
+export interface ApplicationGuarantor { id: string; fullName: string; phone: string; relationship: string; consentMethod: string; consentRecordedAt: string; createdAt: string; }
+export interface ApplicationCollateral { id: string; assetType: string; description: string; estimatedValue: number; currency: string; valuationDate: string | null; status: 'submitted' | 'verified' | 'rejected'; reviewReason: string | null; reviewedAt: string | null; createdAt: string; }
+export interface ApplicationSecuritySnapshot { guarantors: ApplicationGuarantor[]; collateral: ApplicationCollateral[]; }
+export interface ClientImportRow { rowNumber: number; externalRef: string; displayName: string; }
+export interface ClientImportPreview { totalRows: number; validRows: number; issues: Array<{ rowNumber: number; code: string }>; }
+export interface ChartAccount { code: string; name: string; category: 'asset' | 'liability' | 'equity' | 'income' | 'expense' | 'unclassified'; normalSide: 'debit' | 'credit'; active: boolean; systemDefined: boolean; updatedAt?: string; }
+export interface AccountingPeriod { id: string; label: string; dateFrom: string; dateTo: string; status: 'open' | 'closed'; createdAt: string; closedAt: string | null; closeReason: string | null; debitTotal?: number; creditTotal?: number; unclassifiedActivity?: number; pendingReconciliationCount?: number; }
+export interface FinancialStatementCurrency {
+  currency: string;
+  assets: Array<{ code: string; name: string; category: string; normalSide: string; currency: string; asOfBalance: number; periodActivity: number }>;
+  liabilities: Array<{ code: string; name: string; category: string; normalSide: string; currency: string; asOfBalance: number; periodActivity: number }>;
+  equity: Array<{ code: string; name: string; category: string; normalSide: string; currency: string; asOfBalance: number; periodActivity: number }>;
+  income: Array<{ code: string; name: string; category: string; normalSide: string; currency: string; asOfBalance: number; periodActivity: number }>;
+  expenses: Array<{ code: string; name: string; category: string; normalSide: string; currency: string; asOfBalance: number; periodActivity: number }>;
+  unclassified: Array<{ code: string; name: string; category: string; normalSide: string; currency: string; asOfBalance: number; periodActivity: number }>;
+  totals: { assets: number; liabilities: number; equity: number; income: number; expenses: number; currentEarnings: number; periodNetIncome: number; balanceSheetDifference: number; balanced: boolean; unclassifiedAsOf: number; unclassifiedPeriod: number; };
+}
+export interface FinancialStatements { filters: { from: string; to: string; asOf: string; branchId: string | null }; complete: boolean; byCurrency: FinancialStatementCurrency[]; }
+export interface RestructureInstallment { dueOn: string; principalDue: number; interestDue: number; penaltyDue: number; }
+export interface LoanRestructureRequest { id: string; loanId: string; reason: string; installments: RestructureInstallment[]; status: 'pending' | 'approved' | 'rejected'; submittedBy: string; submittedByName: string; submittedAt: string; reviewedBy: string | null; reviewedByName: string | null; reviewedAt: string | null; decisionReason: string | null; }
 export interface PortalLoan { id: string; clientId: string; clientName: string; branchId: string; principalAmount: number; outstandingPrincipal: number; status: string; createdAt: string; }
 export interface PortalClient { id: string; externalRef: string; displayName: string; branchId: string; createdAt: string; }
 export interface PortalProduct { id: string; code: string; name: string; currency: string; active: boolean; }
@@ -150,6 +170,27 @@ export function getParThresholds(token: string): Promise<ParThresholdConfig> {
 export function updateParThresholds(token: string, input: { par30Days: number; par60Days: number; par90Days: number }): Promise<ParThresholdConfig> {
   return request<ParThresholdConfig>('/api/v1/reporting/par-thresholds', { method: 'PATCH', headers: { authorization: `Bearer ${token}`, 'x-correlation-id': crypto.randomUUID() }, body: JSON.stringify(input) });
 }
+export interface ManagedLoanProduct {
+  id: string;
+  code: string;
+  name: string;
+  currency: string;
+  active: boolean;
+  annualRatePercent: number;
+  installments: number;
+  repaymentCycle: 'monthly' | 'biweekly';
+  gracePeriodDays: number;
+}
+export function getManagedLoanProducts(token: string): Promise<ManagedLoanProduct[]> {
+  return request<ManagedLoanProduct[]>('/api/v1/loan-products', { headers: { authorization: `Bearer ${token}` } });
+}
+export function updateManagedLoanProductTerms(token: string, id: string, input: Pick<ManagedLoanProduct, 'annualRatePercent' | 'installments' | 'repaymentCycle' | 'gracePeriodDays'>): Promise<ManagedLoanProduct> {
+  return request<ManagedLoanProduct>(`/api/v1/loan-products/${encodeURIComponent(id)}/terms`, {
+    method: 'PATCH',
+    headers: { authorization: `Bearer ${token}`, 'x-correlation-id': crypto.randomUUID() },
+    body: JSON.stringify(input),
+  });
+}
 export function getCollectorReport(token: string, options: { branchId?: string; collectorId?: string; asOf?: string; from?: string; to?: string } = {}): Promise<CollectorReportingSnapshot> {
   const params = new URLSearchParams();
   if (options.branchId) params.set('branchId', options.branchId);
@@ -179,6 +220,54 @@ export function assessApplicationRisk(id: string, command: { score: number; risk
 }
 export function getApplicationTimeline(id: string, token: string): Promise<ApplicationTimelineEntry[]> {
   return request<ApplicationTimelineEntry[]>(`/api/v1/loan-applications/${id}/timeline`, { headers: { authorization: `Bearer ${token}` } });
+}
+export function getApplicationSecurity(id: string, token: string): Promise<ApplicationSecuritySnapshot> {
+  return request<ApplicationSecuritySnapshot>(`/api/v1/loan-applications/${encodeURIComponent(id)}/security`, bearer(token));
+}
+export function addApplicationGuarantor(id: string, command: Omit<ApplicationGuarantor, 'id' | 'consentRecordedAt' | 'createdAt'> & { consentConfirmed: true }, token: string): Promise<{ id: string }> {
+  return request<{ id: string }>(`/api/v1/loan-applications/${encodeURIComponent(id)}/guarantors`, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(command) });
+}
+export function addApplicationCollateral(id: string, command: Omit<ApplicationCollateral, 'id' | 'status' | 'reviewReason' | 'reviewedAt' | 'createdAt' | 'valuationDate'> & { valuationDate?: string }, token: string): Promise<{ id: string; status: string }> {
+  return request<{ id: string; status: string }>(`/api/v1/loan-applications/${encodeURIComponent(id)}/collateral`, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(command) });
+}
+export function reviewApplicationCollateral(id: string, command: { status: 'verified' | 'rejected'; reason: string }, token: string): Promise<{ id: string; status: string }> {
+  return request<{ id: string; status: string }>(`/api/v1/application-collateral/${encodeURIComponent(id)}/review`, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(command) });
+}
+export function listLoanRestructureRequests(id: string, token: string): Promise<LoanRestructureRequest[]> {
+  return request<LoanRestructureRequest[]>(`/api/v1/loans/${encodeURIComponent(id)}/restructures`, bearer(token));
+}
+export function createLoanRestructure(id: string, command: { reason: string; installments: RestructureInstallment[] }, token: string): Promise<{ id: string; status: string }> {
+  return request<{ id: string; status: string }>(`/api/v1/loans/${encodeURIComponent(id)}/restructures`, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(command) });
+}
+export function reviewLoanRestructure(id: string, command: { decision: 'approve' | 'reject'; reason: string }, token: string): Promise<{ id: string; status: string }> {
+  return request<{ id: string; status: string }>(`/api/v1/loan-restructures/${encodeURIComponent(id)}/decision`, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(command) });
+}
+export function previewClientImport(command: { branchId: string; rows: ClientImportRow[] }, token: string): Promise<ClientImportPreview> {
+  return request<ClientImportPreview>('/api/v1/clients/import/preview', { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(command) });
+}
+export function commitClientImport(command: { branchId: string; idempotencyKey: string; rows: ClientImportRow[] }, token: string): Promise<{ batchId: string; importedCount: number; created: boolean }> {
+  return request<{ batchId: string; importedCount: number; created: boolean }>('/api/v1/clients/import', { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(command) });
+}
+export function listChartAccounts(token: string): Promise<ChartAccount[]> {
+  return request<ChartAccount[]>('/api/v1/accounting/accounts', bearer(token));
+}
+export function createChartAccount(command: Omit<ChartAccount, 'active' | 'systemDefined' | 'updatedAt'>, token: string): Promise<ChartAccount> {
+  return request<ChartAccount>('/api/v1/accounting/accounts', { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(command) });
+}
+export function updateChartAccount(code: string, command: Omit<ChartAccount, 'code' | 'systemDefined' | 'updatedAt'>, token: string): Promise<ChartAccount> {
+  return request<ChartAccount>(`/api/v1/accounting/accounts/${encodeURIComponent(code)}`, { method: 'PATCH', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(command) });
+}
+export function getFinancialStatements(token: string, options: { from?: string; to?: string; asOf?: string; branchId?: string } = {}): Promise<FinancialStatements> {
+  return request<FinancialStatements>(`/api/v1/accounting/statements${readQuery(options)}`, bearer(token));
+}
+export function listAccountingPeriods(token: string): Promise<AccountingPeriod[]> {
+  return request<AccountingPeriod[]>('/api/v1/accounting/periods', bearer(token));
+}
+export function createAccountingPeriod(command: { label: string; dateFrom: string; dateTo: string }, token: string): Promise<AccountingPeriod> {
+  return request<AccountingPeriod>('/api/v1/accounting/periods', { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(command) });
+}
+export function closeAccountingPeriod(id: string, reason: string, token: string): Promise<{ periodId: string; status: string; created: boolean }> {
+  return request<{ periodId: string; status: string; created: boolean }>(`/api/v1/accounting/periods/${encodeURIComponent(id)}/close`, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ reason }) });
 }
 export function decideApplication(id: string, command: { decision: 'approve' | 'reject'; reason: string }, token: string): Promise<{ id: string; status: string; loanId?: string }> {
   return request<{ id: string; status: string; loanId?: string }>(`/api/v1/loan-applications/${id}/decision`, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(command) });

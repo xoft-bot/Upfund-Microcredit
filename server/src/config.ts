@@ -74,6 +74,24 @@ export function validateRuntimeConfig(env: NodeJS.ProcessEnv = process.env): Run
   const production = isProductionRuntime(env);
   const missing: string[] = [];
   const databaseUrl = getDatabaseConnectionString(env, missing);
+
+  // Workers receive their database URL from the bound Hyperdrive resource.
+  // Firebase token verification is injected by the Worker entrypoint using
+  // Google's public signing keys, so Admin SDK service-account secrets are
+  // neither needed nor stored in the Worker.
+  if (env.CLOUDFLARE_WORKER === 'true') {
+    if (!databaseUrl) throw new Error('DATABASE_URL_REQUIRED');
+    try {
+      const parsed = new URL(databaseUrl);
+      if (!['postgres:', 'postgresql:'].includes(parsed.protocol)) throw new Error();
+    } catch {
+      throw new Error('DATABASE_URL_INVALID');
+    }
+    required(env, 'FIREBASE_PROJECT_ID', missing);
+    if (missing.length) throw new Error(`CLOUDFLARE_CONFIG_MISSING:${missing.join(',')}`);
+    return { isProduction: production, allowedOrigins: parseProductionOrigins(env.CORS_ORIGINS ?? '') };
+  }
+
   if (production && databaseUrl) {
     try {
       const parsed = new URL(databaseUrl);
