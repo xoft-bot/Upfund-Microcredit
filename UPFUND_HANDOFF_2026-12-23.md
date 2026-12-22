@@ -14,8 +14,8 @@ This note supersedes older Upfund status sections in `HANDOFF.md`, `docs/AGENT-H
 ## Checkout and current source state
 
 - Repository checkout: `C:\Users\DELL\Documents\Codex\2026-12-02\referenced-chatgpt-conversation-this-is-an\work\Upfund-Microcredit`
-- Git branch: `main`; `HEAD` at handoff time: `f5566ce` (`feat(security): apply self-approval guard, collector client scope, and authorization matrix`).
-- **The working tree is heavily modified and uncommitted.** `git status --short` lists product work, migrations 022–030, tests, deployment config, and documentation. Do not discard, reset, clean, or rebase it before preserving and reviewing the changes. The currently deployed Worker was built from this working tree, not just from `HEAD`.
+- Git branch: `main`; current `HEAD`: `5ff5843` (`feat: package Upfund Cloudflare work and handoff`).
+- The product work, migrations 022–030, tests, deployment config, and documentation were committed together. The repository working tree was clean after commit. The deployed Worker was built from the same complete working tree immediately before that commit. No push was performed.
 - Existing `HANDOFF.md` and `docs/AGENT-HANDOFFS.md` are historic and refer to old Letsgrow/Render stages. Use this document and `PRODUCT_COMPETITIVE_GAP_ASSESSMENT.md` for current scope/status.
 
 ## Production state at handoff
