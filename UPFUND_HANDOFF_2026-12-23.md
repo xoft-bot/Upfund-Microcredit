@@ -14,15 +14,15 @@ This note supersedes older Upfund status sections in `HANDOFF.md`, `docs/AGENT-H
 ## Checkout and current source state
 
 - Repository checkout: `C:\Users\DELL\Documents\Codex\2026-12-02\referenced-chatgpt-conversation-this-is-an\work\Upfund-Microcredit`
-- Git branch: `main`; current `HEAD`: `5ff5843` (`feat: package Upfund Cloudflare work and handoff`).
+- Git branch: `main`; current `HEAD`: `e9205b6` (`fix: align shell role with authenticated identity`), pushed to `origin/main`.
 - The product work, migrations 022–030, tests, deployment config, and documentation were committed together. The repository working tree was clean after commit. The deployed Worker was built from the same complete working tree immediately before that commit. No push was performed.
 - Existing `HANDOFF.md` and `docs/AGENT-HANDOFFS.md` are historic and refer to old Letsgrow/Render stages. Use this document and `PRODUCT_COMPETITIVE_GAP_ASSESSMENT.md` for current scope/status.
 
 ## Production state at handoff
 
 - Cloudflare Worker: `upfund`, URL `https://upfund.microrcredit.workers.dev` (account-level suffix spelling is `microrcredit`). No custom domain is attached.
-- Current deployed Worker version: `c2b620aa-3645-4fb8-b902-5367d2c2b8d1`, deployed 2026-12-23.
-- `/` returned HTTP 200 and served Upfund PWA HTML. `/health` returned HTTP 200 with database `up`.
+- Current deployed Worker version: `6c461d8a-f04c-4a09-b340-2ffc6c09d1f1`, deployed from source commit `e9205b6` on 2026-12-23.
+- Post-deploy `/health` returned HTTP 200 with database `up`. The production build uploaded the PWA assets, including `/sw.js`; its built SHA-256 matched `client/public/sw.js`.
 - Worker config includes Hyperdrive binding ID `bd25ef5cc3d641d891d291936f23036b`, static assets, and Cron `0 0 */3 * *` (UTC schedule syntax; executes `SELECT 1` through Hyperdrive).
 - Supabase project ref: `hpwzlichqpugkjjtaprn`. Migrations 001–030 are applied/recorded; local disposable DB also has 30 migration records. There were no production DB schema changes during the Dec 23 bug-fix pass.
 - Firebase test-role identities were previously verified against the hosted API: admin, manager, officer, collector, accountant, marketing, and client. Test identities are not the user's personal admin account. Personal Firebase UID mapping remains to verify.
@@ -37,11 +37,12 @@ This note supersedes older Upfund status sections in `HANDOFF.md`, `docs/AGENT-H
 - Fixed UTC calendar-date filtering across manager and accountant reporting so records close to midnight in non-UTC PostgreSQL sessions do not disappear from same-day reports.
 - Collector days-overdue output subtracts the stored seven-day loan grace period; regression expectation updated accordingly.
 - The current deployment includes the complete working tree at deployment time. Do not equate a successful build/test with all product capability being finished.
+- The shell now derives its displayed role from the authenticated server-resolved identity, not browser storage. This source change was typechecked, linted and production-built before deployment. The full test suite did not run in the deployment session because the restricted runner denied Vitest/esbuild access to the config path.
 
 ## Product gaps and release limits
 
 1. Offline client and loan-application drafts: not implemented; no real-device/interrupted-connectivity test.
-2. Personal Firebase administrator UID linkage: not verified. Do not grant admin by email guess or auto-provision privileges.
+2. Personal Firebase administrator UID linkage: pending the owner's exact Firebase UID. Do not grant admin by email guess or auto-provision privileges. The deployed app can be reached at `https://upfund.microrcredit.workers.dev`.
 3. Custom domain and Firebase authorised-domain/callback configuration: not done. The workers.dev account suffix has a typo; changing the account subdomain or DNS is owner-controlled.
 4. Load/stress testing at a user-approved realistic institution size: not done. Existing concurrency integration tests are not a load test.
 5. Chart of accounts entries remain unclassified until institution-approved mappings are entered. Financial statements/close must show incomplete configuration; do not invent mappings.
