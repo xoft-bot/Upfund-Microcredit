@@ -29,27 +29,10 @@ function Badge({ item, counts }: { item: NavItem; counts: QueueCountsState['coun
 }
 
 export function AppShell({ identity, email, backendLive, identityError, onSignOut, getToken, versionLabel, branches, selectedBranchId, onSelectBranch }: ShellProps) {
-  // Persisted once per mount from localStorage (or the signed-in identity's own role as a
-  // fallback). Nothing in this component currently changes it after mount — there's no
-  // role-switcher UI yet — so this is read-only scaffolding for that feature, not a bug.
-  const [storedRole] = useState<Role>(() => {
-    try {
-      const saved = localStorage.getItem('upfund_active_role');
-      if (saved && isRole(saved)) return saved as Role;
-    } catch {
-      // localStorage can throw in restrictive environments (e.g. Safari private mode) — fall through to the identity-derived default below.
-    }
-    return isRole(identity.role) ? (identity.role as Role) : 'client';
-  });
-
-  const role: Role = storedRole;
-  useEffect(() => {
-    try {
-      localStorage.setItem('upfund_active_role', role);
-    } catch {
-      // Same restrictive-environment case as above — persistence is a convenience, not a requirement.
-    }
-  }, [role]);
+  // The signed-in server-resolved identity is the only source of a user's role.
+  // Browser storage must not make the navigation display a different role from
+  // the one the API authorizes.
+  const role: Role = isRole(identity.role) ? identity.role : 'client';
   const items = navFor(role);
   const enabled = countsEnabled(role);
   const queueCounts = useQueueCounts(getToken, enabled);
