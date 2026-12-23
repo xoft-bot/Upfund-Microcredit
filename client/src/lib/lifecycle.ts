@@ -31,6 +31,19 @@ export function disbursePayload(loanId: string): { disbursementReference: string
   return { disbursementReference: `DSB-${loanId.slice(0, 8)}`, idempotencyKey: `disburse-${loanId}` };
 }
 
+export type LoanTransitionStatus = 'active' | 'overdue' | 'defaulted' | 'written_off' | 'completed';
+const LOAN_TRANSITIONS: Record<string, LoanTransitionStatus[]> = {
+  disbursed: ['active'],
+  active: ['overdue', 'completed'],
+  overdue: ['active', 'defaulted', 'completed'],
+  defaulted: ['written_off', 'active'],
+  written_off: ['completed'],
+};
+export function loanTransitionOptions(role: string, status: string): LoanTransitionStatus[] {
+  if (role !== 'admin' && role !== 'manager') return [];
+  return LOAN_TRANSITIONS[status] ?? [];
+}
+
 export interface RiskInput { score: string; grade: string; policy: string; rationale: string }
 export function validateRisk(input: RiskInput): string | null {
   const score = Number(input.score);

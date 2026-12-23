@@ -169,6 +169,11 @@
 .act-notice { margin: 0; padding: 8px 10px; border-radius: 6px; background: #dcefe3; color: #17593f; font-size: .88rem; }
 .payment-allocation { display: grid; gap: 3px; padding: 10px; border: 1px solid var(--sh-line); border-left: 4px solid var(--sh-brand); border-radius: 6px; background: #f7fbf9; font-size: .84rem; }
 .payment-allocation span { color: var(--sh-muted); }
+.danger-button { border: 1px solid var(--sh-danger); border-radius: 6px; padding: 7px 10px; background: var(--sh-danger); color: #fff; font: inherit; cursor: pointer; }
+.text-button.danger-button { border: 0; padding: 2px 0; background: transparent; color: var(--sh-danger); font-size: .8rem; }
+.danger-button:disabled { opacity: .5; cursor: default; }
+.payment-reversal-form { display: grid; gap: 6px; min-width: 230px; max-width: 360px; padding: 8px; border: 1px solid #efb4ad; border-radius: 6px; background: #fff8f7; text-align: left; }
+.payment-reversal-form textarea { min-height: 64px; width: 100%; padding: 7px; border: 1px solid var(--sh-line); border-radius: 5px; font: inherit; }
 
 /* --- Phase 3d: creation forms --------------------------------------------------- */
 .page-action { margin-left: auto; text-decoration: none; padding: 8px 14px; border-radius: 6px; }

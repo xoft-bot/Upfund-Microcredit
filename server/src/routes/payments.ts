@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { authMiddleware, type TokenVerifier, type UserResolver } from '../middleware/auth.js';
 import { requireBranchScope, requireRoles } from '../middleware/authorization.js';
 import { postManualPayment } from '../services/payment-posting.js';
+import { reversePayment } from '../services/payment-reversal.js';
 import { SYSTEM_VERSION } from '../../../shared/version.js';
 
 interface PaymentBody {
@@ -16,6 +17,7 @@ interface PaymentBody {
   paymentMethod?: 'cash' | 'mobile_money';
   capturedAt?: string;
 }
+interface ReversePaymentBody { branchId: string; reason: string; idempotencyKey: string }
 
 export function registerPaymentRoutes(app: FastifyInstance, verifier?: TokenVerifier, resolveUser?: UserResolver): void {
   app.post<{ Body: PaymentBody }>('/api/v1/payments', {
@@ -54,6 +56,33 @@ export function registerPaymentRoutes(app: FastifyInstance, verifier?: TokenVeri
       throw error;
     }
   });
+
+  app.post<{ Params: { paymentId: string }; Body: ReversePaymentBody }>('/api/v1/payments/:paymentId/reverse', {
+    preHandler: [authMiddleware(verifier, resolveUser), requireRoles(['admin', 'manager', 'accountant']), requireBranchScope((request) => (request.body as ReversePaymentBody | undefined)?.branchId)],
+    schema: {
+      params: { type: 'object', required: ['paymentId'], additionalProperties: false, properties: { paymentId: { type: 'string', minLength: 1 } } },
+      body: {
+        type: 'object', required: ['branchId', 'reason', 'idempotencyKey'], additionalProperties: false,
+        properties: {
+          branchId: { type: 'string', minLength: 1 },
+          reason: { type: 'string', minLength: 3, maxLength: 1000 },
+          idempotencyKey: { type: 'string', minLength: 8, maxLength: 128 },
+        },
+      },
+    },
+  }, async (request, reply) => {
+    const actor = request.actor!;
+    try {
+      const result = await reversePayment({ ...request.body, paymentId: request.params.paymentId, actorUserId: actor.userId, correlationId: String(request.headers['x-correlation-id']) });
+      return { ok: true, data: result, correlationId: request.headers['x-correlation-id'], version: SYSTEM_VERSION };
+    } catch (error) {
+      if (error instanceof Error) {
+        const mapped = PAYMENT_ERROR_STATUS[error.message];
+        if (mapped) return reply.code(mapped.status).send({ ok: false, error: { code: mapped.code, message: mapped.message }, correlationId: request.headers['x-correlation-id'], version: SYSTEM_VERSION });
+      }
+      throw error;
+    }
+  });
 }
 
 // Every business-rule error postManualPayment can throw, mapped to the HTTP status the caller
@@ -75,4 +104,16 @@ const PAYMENT_ERROR_STATUS: Record<string, { status: number; code: string; messa
   NO_OPEN_REPAYMENT_SCHEDULE: { status: 409, code: 'NO_OPEN_REPAYMENT_SCHEDULE', message: 'This loan has no open installment to apply a payment to' },
   LOAN_BALANCE_GUARD_FAILED: { status: 409, code: 'LOAN_BALANCE_GUARD_FAILED', message: 'Loan balance changed unexpectedly while posting this payment' },
   SCHEDULE_UPDATE_FAILED: { status: 409, code: 'SCHEDULE_UPDATE_FAILED', message: 'Repayment schedule changed unexpectedly while posting this payment' },
+  PAYMENT_NOT_FOUND: { status: 404, code: 'PAYMENT_NOT_FOUND', message: 'Payment not found' },
+  PAYMENT_NOT_FOUND_OR_BRANCH_DENIED: { status: 404, code: 'PAYMENT_NOT_FOUND', message: 'Payment not found for this branch' },
+  PAYMENT_ALREADY_REVERSED: { status: 409, code: 'PAYMENT_ALREADY_REVERSED', message: 'Payment has already been reversed' },
+  PAYMENT_NOT_POSTED: { status: 409, code: 'PAYMENT_NOT_POSTED', message: 'Only posted payments can be reversed' },
+  REVERSAL_REASON_REQUIRED: { status: 400, code: 'REVERSAL_REASON_REQUIRED', message: 'A reversal reason is required' },
+  INVALID_REVERSAL_IDEMPOTENCY_KEY: { status: 400, code: 'INVALID_REVERSAL_IDEMPOTENCY_KEY', message: 'A valid reversal idempotency key is required' },
+  REVERSAL_IDEMPOTENCY_KEY_REUSE_MISMATCH: { status: 409, code: 'REVERSAL_IDEMPOTENCY_KEY_REUSE_MISMATCH', message: 'This reversal idempotency key was already used for another payment' },
+  SCHEDULE_RESTORE_FAILED: { status: 409, code: 'SCHEDULE_RESTORE_FAILED', message: 'Repayment schedule changed unexpectedly while reversing this payment' },
+  PAYMENT_REVERSAL_CLOSED_PERIOD: { status: 409, code: 'PAYMENT_REVERSAL_CLOSED_PERIOD', message: 'Payments in a closed accounting period require an approved adjustment workflow' },
+  PAYMENT_REVERSAL_RECONCILED: { status: 409, code: 'PAYMENT_REVERSAL_RECONCILED', message: 'A reconciled payment requires an approved reconciliation adjustment workflow' },
+  OVERPAYMENT_HOLDING_RESTORE_FAILED: { status: 409, code: 'OVERPAYMENT_HOLDING_RESTORE_FAILED', message: 'The overpayment holding could not be released safely' },
+  LOAN_RESTORE_FAILED: { status: 409, code: 'LOAN_RESTORE_FAILED', message: 'Loan balance changed unexpectedly while reversing this payment' },
 };

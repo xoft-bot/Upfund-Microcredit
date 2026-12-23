@@ -26,6 +26,20 @@ export interface PaymentResult {
   ledgerTransactionId: string;
   created: boolean;
 }
+export interface PaymentReversalResult {
+  reversalId: string;
+  paymentId: string;
+  loanId: string;
+  ledgerTransactionId: string;
+  created: boolean;
+  restoredPrincipal: number;
+  restoredPenalty: number;
+  restoredInterest: number;
+  restoredCharge: number;
+  releasedOverpayment: number;
+  loanStatus: string;
+  outstandingPrincipal: number;
+}
 export interface ReconciliationCommand { branchId: string; batchReference: string; expectedAmount: number; recordedAmount: number; submittedAmount: number; paymentIds: string[]; policyVersion: string; managerOverride: boolean; decision?: 'approve' | 'reject'; decisionReason?: string; }
 export interface ReconciliationResult { reconciliationId: string; status: string; variance: number; decisionReason?: string | null; created?: boolean; }
 export interface CollectionRecordResult {
@@ -130,6 +144,9 @@ export function getHealth(): Promise<HealthResult> { return request<HealthResult
 export function getSession(token: string): Promise<SessionProfile> { return request<SessionProfile>('/api/v1/session', { headers: { authorization: `Bearer ${token}` } }); }
 export function getBranches(token: string): Promise<BranchOption[]> { return request<BranchOption[]>('/api/v1/branches', bearer(token)); }
 export function postPayment(command: PaymentCommand, token?: string, apiBaseUrl = '', correlationId: string = crypto.randomUUID()): Promise<PaymentResult> { return request<PaymentResult>('/api/v1/payments', { method: 'POST', headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), 'x-correlation-id': correlationId }, body: JSON.stringify(command) }, apiBaseUrl); }
+export function reversePayment(id: string, command: { branchId: string; reason: string; idempotencyKey: string }, token: string): Promise<PaymentReversalResult> {
+  return request<PaymentReversalResult>(`/api/v1/payments/${encodeURIComponent(id)}/reverse`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'x-correlation-id': crypto.randomUUID() }, body: JSON.stringify(command) });
+}
 export function postReconciliation(command: ReconciliationCommand, token: string, apiBaseUrl = ''): Promise<ReconciliationResult> { return request<ReconciliationResult>('/api/v1/reconciliations/post-batch', { method: 'POST', headers: { authorization: `Bearer ${token}`, 'x-correlation-id': crypto.randomUUID() }, body: JSON.stringify(command) }, apiBaseUrl); }
 export function getCollectionQueue(token: string, options: { branchId?: string; collectorId?: string; apiBaseUrl?: string } = {}): Promise<{ records: CollectionRecordResult[] }> {
   const params = new URLSearchParams();
@@ -274,6 +291,9 @@ export function decideApplication(id: string, command: { decision: 'approve' | '
 }
 export function disburseLoan(id: string, command: { disbursementReference: string; idempotencyKey: string }, token: string): Promise<{ loanId: string; status: string; disbursementReference: string; amount: number; created: boolean }> {
   return request<{ loanId: string; status: string; disbursementReference: string; amount: number; created: boolean }>(`/api/v1/loans/${id}/disburse`, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(command) });
+}
+export function transitionLoanStatus(id: string, command: { status: 'active' | 'overdue' | 'defaulted' | 'written_off' | 'completed'; reason: string }, token: string): Promise<{ loanId: string; status: string }> {
+  return request<{ loanId: string; status: string }>(`/api/v1/loans/${encodeURIComponent(id)}/status`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'x-correlation-id': crypto.randomUUID() }, body: JSON.stringify(command) });
 }
 
 // ---------------------------------------------------------------------------

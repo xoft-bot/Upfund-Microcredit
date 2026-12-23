@@ -5,6 +5,7 @@ import { StatusPill } from '../components/lists/QueueList.js';
 import { AuditPanel } from '../components/records/AuditPanel.js';
 import { LoanActions } from '../components/records/LoanActions.js';
 import { PaymentEntry } from '../components/records/PaymentEntry.js';
+import { PaymentReversal } from '../components/records/PaymentReversal.js';
 import { LoanRestructuringPanel } from '../components/records/LoanRestructuringPanel.js';
 import { Card, Facts, LoadState, RecordFrame, useRecord } from '../components/records/RecordFrame.js';
 import { canAccess, canViewAudit } from '../config/navConfig.js';
@@ -78,7 +79,7 @@ export default function LoanRecord() {
                     <td data-label="Receipt">{str(payment.receiptReference) || '–'}</td>
                     <td data-label="Amount" className="num">{formatUgx(payment.amount)}</td>
                     <td data-label="Status"><StatusPill status={payment.status} /></td>
-                    <td data-label="Recorded">{formatDateTime(payment.createdAt)}</td>
+                    <td data-label="Recorded">{formatDateTime(payment.createdAt)} {branchId && str(payment.status) === 'posted' && <PaymentReversal paymentId={str(payment.id)} branchId={branchId} role={role} getToken={getToken} onDone={() => setVersion((current) => current + 1)} />}</td>
                   </tr>
                 ))}
               </tbody>
