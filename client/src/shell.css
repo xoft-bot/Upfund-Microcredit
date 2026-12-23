@@ -197,6 +197,7 @@
 .inbox-card time, .inbox-kind { color: var(--sh-muted); font-size: .78rem; }
 .inbox-kind { text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
 .inbox-actions { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.notification-permission { margin: 8px 0 0; color: var(--sh-muted); font-size: .9rem; }
 @media (max-width: 640px) { .kyc-card-head { display: grid; } .kyc-form .act-row { align-items: stretch; flex-direction: column; } }
 @media (max-width: 640px) { .inbox-card { align-items: stretch; flex-direction: column; }.inbox-actions { align-items: stretch; flex-direction: column; }.inbox-actions > * { text-align: center; } }
 

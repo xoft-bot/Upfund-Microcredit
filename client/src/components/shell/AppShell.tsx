@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Link, Outlet, useLocation } from 'react-router-dom';
 import type { AuthIdentity } from '../../services/firebase.js';
 import { useQueueCounts, type QueueCountsState } from '../../hooks/useQueueCounts.js';
@@ -41,12 +41,23 @@ export function AppShell({ identity, email, backendLive, identityError, onSignOu
   const queueCounts = useQueueCounts(getToken, enabled);
   const [drawer, setDrawer] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const knownUnread = useRef<number | null>(null);
   const location = useLocation();
   useEffect(() => { setDrawer(false); }, [location.pathname]);
   useEffect(() => {
     let active = true;
     const refresh = async () => {
-      try { const result = await getNotifications(await getToken(), { limit: 1 }); if (active) setUnreadCount(result.unreadCount); }
+      try {
+        const result = await getNotifications(await getToken(), { limit: 1 });
+        if (!active) return;
+        const newest = result.items[0];
+        if (knownUnread.current !== null && result.unreadCount > knownUnread.current && typeof Notification !== 'undefined' && Notification.permission === 'granted' && newest) {
+          const notice = new Notification(newest.title, { body: newest.body, tag: newest.id });
+          notice.onclick = () => { window.focus(); window.location.assign(newest.href); };
+        }
+        knownUnread.current = result.unreadCount;
+        setUnreadCount(result.unreadCount);
+      }
       catch { if (active) setUnreadCount(0); }
     };
     void refresh();
