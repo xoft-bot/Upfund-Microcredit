@@ -15,7 +15,7 @@ export function ApplicationActions({ id, status, permissions, getToken, onDone, 
   const [kycStatus, setKycStatus] = useState<'verified' | 'rejected'>('verified');
   const [kycMethod, setKycMethod] = useState(KYC_METHODS[0]!.id);
   const [kycNotes, setKycNotes] = useState('');
-  const [risk, setRisk] = useState({ score: '', grade: '', policy: '', rationale: '' });
+  const [risk, setRisk] = useState({ score: '', grade: '', policy: '', rationale: '', status: 'approved' as 'approved' | 'declined' });
   const [formError, setFormError] = useState('');
 
   const submitKyc = (event: FormEvent) => {
@@ -29,7 +29,7 @@ export function ApplicationActions({ id, status, permissions, getToken, onDone, 
     const problem = validateRisk(risk);
     if (problem) { setFormError(problem); return; }
     setFormError('');
-    void run((token) => assessApplicationRisk(id, { score: Number(risk.score), riskGrade: risk.grade, status: 'approved', policyVersion: risk.policy, rationale: risk.rationale }, token), 'Risk assessment recorded.').then((ok) => { if (ok) setRisk({ score: '', grade: '', policy: '', rationale: '' }); });
+    void run((token) => assessApplicationRisk(id, { score: Number(risk.score), riskGrade: risk.grade, status: risk.status, policyVersion: risk.policy, rationale: risk.rationale }, token), risk.status === 'declined' ? 'Risk decline recorded.' : 'Risk approval recorded.').then((ok) => { if (ok) setRisk({ score: '', grade: '', policy: '', rationale: '', status: 'approved' }); });
   };
   const approve = () => {
     if (!approveReason.trim()) { setFormError('A reason is required to approve.'); return; }
@@ -63,6 +63,7 @@ export function ApplicationActions({ id, status, permissions, getToken, onDone, 
       {actions.includes('risk') && (
         <form className="act-form" onSubmit={submitRisk}>
           <h3>Controlled risk assessment</h3>
+          <label>Decision<select value={risk.status} onChange={(event) => setRisk({ ...risk, status: event.target.value as 'approved' | 'declined' })}><option value="approved">Approve risk</option><option value="declined">Decline risk</option></select></label>
           <label>Score (0 to 100)<input type="number" inputMode="numeric" min={0} max={100} step={1} value={risk.score} onChange={(event) => setRisk({ ...risk, score: event.target.value })} /></label>
           <label>Risk grade<input value={risk.grade} maxLength={20} placeholder="A, B, C…" onChange={(event) => setRisk({ ...risk, grade: event.target.value })} /></label>
           <label>Policy version<input value={risk.policy} maxLength={64} placeholder="Credit policy version" onChange={(event) => setRisk({ ...risk, policy: event.target.value })} /></label>

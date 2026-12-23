@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Link, Outlet, useLocation } from 'react-router-dom';
 import type { AuthIdentity } from '../../services/firebase.js';
 import { useQueueCounts, type QueueCountsState } from '../../hooks/useQueueCounts.js';
-import { breadcrumbsFor, countFor, countsEnabled, hasBottomBar, hasSearch, isRole, navFor, type NavItem, type Role } from '../../config/navConfig.js';
+import { breadcrumbsFor, countFor, countsEnabled, hasBottomBar, hasSearch, isRole, navFor, navGroupsFor, type NavItem, type Role } from '../../config/navConfig.js';
 import { GlobalSearch } from './GlobalSearch.js';
 import { BranchSelector } from './BranchSelector.js';
 
@@ -34,6 +34,7 @@ export function AppShell({ identity, email, backendLive, identityError, onSignOu
   // the one the API authorizes.
   const role: Role = isRole(identity.role) ? identity.role : 'client';
   const items = navFor(role);
+  const groups = navGroupsFor(role);
   const enabled = countsEnabled(role);
   const queueCounts = useQueueCounts(getToken, enabled);
   const [drawer, setDrawer] = useState(false);
@@ -70,16 +71,21 @@ export function AppShell({ identity, email, backendLive, identityError, onSignOu
       <div className="shell-body">
         {drawer && <button className="drawer-scrim" type="button" aria-label="Close menu" onClick={() => setDrawer(false)} />}
         <nav className={`sidebar${drawer ? ' is-open' : ''}`} aria-label="Main">
-          <ul>
-            {items.map((item) => (
-              <li key={item.id}>
-                <NavLink to={item.path} end={item.path === '/' || item.id === 'classic'} className={({ isActive }) => `nav-link${isActive ? ' is-active' : ''}`}>
-                  <span>{item.label}</span>
-                  <Badge item={item} counts={queueCounts.counts} />
-                </NavLink>
-              </li>
-            ))}
-          </ul>
+          {groups.map((group) => (
+            <section className="nav-group" key={group.id} aria-labelledby={`nav-group-${group.id}`}>
+              <h2 id={`nav-group-${group.id}`} className="nav-group-label">{group.label}</h2>
+              <ul>
+                {group.items.map((item) => (
+                  <li key={item.id}>
+                    <NavLink to={item.path} end={item.path === '/' || item.id === 'classic'} className={({ isActive }) => `nav-link${isActive ? ' is-active' : ''}`}>
+                      <span>{item.label}</span>
+                      <Badge item={item} counts={queueCounts.counts} />
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
         </nav>
 
         <div className="shell-main">

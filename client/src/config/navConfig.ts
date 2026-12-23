@@ -4,10 +4,27 @@
 
 export type Role = 'admin' | 'manager' | 'officer' | 'collector' | 'accountant' | 'marketing' | 'client';
 export type CountModule = 'applications' | 'loans' | 'payments';
+export type NavGroupId = 'lending' | 'operations' | 'management' | 'administration';
 
 export interface CountRef { module: CountModule; queue: string }
 export interface NavItem { id: string; label: string; path: string; badge?: CountRef }
 export interface ActionCard { id: string; label: string; hint: string; ref: CountRef; path: string }
+export interface NavGroup { id: NavGroupId; label: string; items: NavItem[] }
+
+export const NAV_GROUPS: ReadonlyArray<{ id: NavGroupId; label: string }> = [
+  { id: 'lending', label: 'Lending' },
+  { id: 'operations', label: 'Operations' },
+  { id: 'management', label: 'Management' },
+  { id: 'administration', label: 'Administration' },
+];
+
+function groupForPath(path: string): NavGroupId {
+  if (path === '/reports') return 'management';
+  if (path === '/reconciliation' || path === '/collections') return 'operations';
+  if (path === '/approvals') return 'operations';
+  if (path === '/clients' || path === '/applications' || path === '/loans' || path === '/apply') return 'lending';
+  return 'lending';
+}
 
 /** Queue names exactly as the Phase 1 read API defines them. */
 export const QUEUES: Record<CountModule, ReadonlyArray<{ id: string; label: string }>> = {
@@ -144,6 +161,12 @@ export function isRole(value: string): value is Role {
 
 export function navFor(role: Role): NavItem[] { return NAV_BY_ROLE[role] ?? []; }
 export function cardsFor(role: Role): ActionCard[] { return ACTION_CARDS[role] ?? []; }
+export function navGroupsFor(role: Role): NavGroup[] {
+  const items = navFor(role);
+  return NAV_GROUPS
+    .map((group) => ({ id: group.id, label: group.label, items: items.filter((item) => groupForPath(item.path) === group.id) }))
+    .filter((group) => group.items.length > 0);
+}
 
 /** Search is hidden for collector and marketing (spec + server denies both). */
 export function hasSearch(role: Role): boolean { return role !== 'collector' && role !== 'marketing'; }

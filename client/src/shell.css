@@ -51,6 +51,9 @@
 
 .shell-body { display: flex; min-height: calc(100vh - var(--sh-top)); }
 .sidebar { width: 210px; flex: none; background: var(--sh-surface); border-right: 1px solid var(--sh-line); padding: 10px 8px; }
+.nav-group { margin-bottom: 16px; }
+.nav-group:last-child { margin-bottom: 0; }
+.nav-group-label { margin: 0 10px 6px; color: var(--sh-muted); font-size: .68rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
 .sidebar ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .nav-link { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; border-radius: 6px; color: var(--sh-ink) !important; text-decoration: none; font-size: .92rem; }
 .nav-link:hover { background: #eef2ee; }
@@ -164,6 +167,8 @@
 .act-form textarea { min-height: 84px; resize: vertical; }
 .act-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .act-notice { margin: 0; padding: 8px 10px; border-radius: 6px; background: #dcefe3; color: #17593f; font-size: .88rem; }
+.payment-allocation { display: grid; gap: 3px; padding: 10px; border: 1px solid var(--sh-line); border-left: 4px solid var(--sh-brand); border-radius: 6px; background: #f7fbf9; font-size: .84rem; }
+.payment-allocation span { color: var(--sh-muted); }
 
 /* --- Phase 3d: creation forms --------------------------------------------------- */
 .page-action { margin-left: auto; text-decoration: none; padding: 8px 14px; border-radius: 6px; }
@@ -212,6 +217,7 @@
 .shell-body { min-height: calc(100vh - 64px); }
 .sidebar { width: 240px; padding: 20px 14px; background: var(--up-navy); border-right: 0; }
 .sidebar::before { content: "WORKSPACE"; display: block; padding: 0 12px 10px; color: #8ea6b7; font-size: .68rem; font-weight: 800; letter-spacing: .14em; }
+.nav-group-label { color: #8ea6b7; }
 .sidebar ul { gap: 4px; }
 .nav-link { padding: 11px 12px; border-radius: 8px; color: #e6eef3 !important; font-size: .9rem; }
 .nav-link:hover { background: rgba(255,255,255,.08); }
