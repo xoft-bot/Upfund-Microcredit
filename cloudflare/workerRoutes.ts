@@ -10,6 +10,7 @@ import { registerLoanRestructuringRoutes } from '../server/src/routes/loanRestru
 import { registerClientImportRoutes } from '../server/src/routes/clientImport.js';
 import { registerAccountingRoutes } from '../server/src/routes/accounting.js';
 import { registerCollectorReportingRoutes } from '../server/src/routes/collectorReporting.js';
+import { registerKycRoutes } from '../server/src/routes/kyc.js';
 import { registerLifecycleRoutes } from '../server/src/routes/lifecycle.js';
 import { registerLoanProductConfigRoutes } from '../server/src/routes/loanProductConfig.js';
 import { registerParThresholdConfigRoutes } from '../server/src/routes/parThresholdConfig.js';
@@ -19,6 +20,7 @@ import { registerReconciliationRoutes } from '../server/src/routes/reconciliatio
 import { registerReportingRoutes } from '../server/src/routes/reporting.js';
 import { registerSessionRoutes } from '../server/src/routes/session.js';
 import { registerTelemetryRoutes } from '../server/src/routes/telemetryRoutes.js';
+import { registerNotificationRoutes } from '../server/src/routes/notifications.js';
 import type { TokenVerifier, UserResolver } from '../server/src/middleware/auth.js';
 import { WorkerRouter } from './workerRouter.js';
 
@@ -61,5 +63,7 @@ export function buildWorkerRoutes(options: { tokenVerifier: TokenVerifier; userR
   registerLoanRestructuringRoutes(app, options.tokenVerifier, options.userResolver);
   registerClientImportRoutes(app, options.tokenVerifier, options.userResolver);
   registerAccountingRoutes(app, options.tokenVerifier, options.userResolver);
+  registerKycRoutes(app, options.tokenVerifier, options.userResolver);
+  registerNotificationRoutes(app, options.tokenVerifier, options.userResolver);
   return router;
 }
