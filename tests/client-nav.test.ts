@@ -14,12 +14,12 @@ describe('navConfig role visibility', () => {
     expect(isRole('superuser')).toBe(false);
   });
 
-  it('client sees only My loans, My applications, Apply', () => {
-    expect(ids('client')).toEqual(['my-loans', 'my-applications', 'apply']);
+  it('client sees Notifications, My loans, My applications, Apply', () => {
+    expect(ids('client')).toEqual(['notifications', 'my-loans', 'my-applications', 'apply']);
   });
 
-  it('collector sees only Today, Assigned Loans, Capture', () => {
-    expect(ids('collector')).toEqual(['home', 'loans', 'collections']);
+  it('collector sees Today, Notifications, Assigned Loans, Capture', () => {
+    expect(ids('collector')).toEqual(['home', 'notifications', 'loans', 'collections']);
   });
 
   it('no role gets an Admin or Accounting item before Phase 6', () => {

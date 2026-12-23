@@ -7,7 +7,7 @@ export type CountModule = 'applications' | 'loans' | 'payments';
 export type NavGroupId = 'lending' | 'operations' | 'management' | 'administration';
 
 export interface CountRef { module: CountModule; queue: string }
-export interface NavItem { id: string; label: string; path: string; badge?: CountRef }
+export interface NavItem { id: string; label: string; path: string; badge?: CountRef; inboxBadge?: boolean }
 export interface ActionCard { id: string; label: string; hint: string; ref: CountRef; path: string }
 export interface NavGroup { id: NavGroupId; label: string; items: NavItem[] }
 
@@ -20,9 +20,9 @@ export const NAV_GROUPS: ReadonlyArray<{ id: NavGroupId; label: string }> = [
 
 function groupForPath(path: string): NavGroupId {
   if (path === '/reports') return 'management';
-  if (path === '/reconciliation' || path === '/collections') return 'operations';
+  if (path === '/reconciliation' || path === '/collections' || path === '/notifications') return 'operations';
   if (path === '/approvals') return 'operations';
-  if (path === '/clients' || path === '/applications' || path === '/loans' || path === '/apply') return 'lending';
+  if (path === '/clients' || path === '/applications' || path === '/loans' || path === '/apply' || path === '/kyc') return 'lending';
   return 'lending';
 }
 
@@ -52,7 +52,7 @@ export const QUEUES: Record<CountModule, ReadonlyArray<{ id: string; label: stri
   ],
 };
 
-const nav = (id: string, label: string, path: string, badge?: CountRef): NavItem => ({ id, label, path, badge });
+const nav = (id: string, label: string, path: string, badge?: CountRef, inboxBadge = false): NavItem => ({ id, label, path, badge, ...(inboxBadge ? { inboxBadge: true } : {}) });
 const b = (module: CountModule, queue: string): CountRef => ({ module, queue });
 
 
@@ -61,7 +61,9 @@ const b = (module: CountModule, queue: string): CountRef => ({ module, queue });
 export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   admin: [
     nav('home', 'Overview', '/'),
+    nav('notifications', 'Notifications', '/notifications', undefined, true),
     nav('clients', 'Clients', '/clients'),
+    nav('kyc', 'KYC review', '/kyc'),
     nav('applications', 'Applications', '/applications', b('applications', 'in_review')),
     nav('approvals', 'Approvals', '/approvals', b('applications', 'in_review')),
     nav('loans', 'Loans', '/loans', b('loans', 'overdue')),
@@ -71,7 +73,9 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   ],
   manager: [
     nav('home', 'Overview', '/'),
+    nav('notifications', 'Notifications', '/notifications', undefined, true),
     nav('clients', 'Clients', '/clients'),
+    nav('kyc', 'KYC review', '/kyc'),
     nav('applications', 'Applications', '/applications', b('applications', 'in_review')),
     nav('approvals', 'Approvals', '/approvals', b('applications', 'in_review')),
     nav('loans', 'Loans', '/loans', b('loans', 'overdue')),
@@ -81,27 +85,33 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   ],
   officer: [
     nav('home', 'My work', '/'),
+    nav('notifications', 'Notifications', '/notifications', undefined, true),
     nav('clients', 'Clients', '/clients'),
+    nav('kyc', 'KYC evidence', '/kyc'),
     nav('applications', 'Applications', '/applications', b('applications', 'in_review')),
     nav('loans', 'Loans', '/loans', b('loans', 'overdue')),
     nav('collections', 'Collections', '/collections'),
   ],
   collector: [
     nav('home', 'Today', '/'),
+    nav('notifications', 'Notifications', '/notifications', undefined, true),
     nav('loans', 'Assigned Loans', '/loans', b('loans', 'due_today')),
     nav('collections', 'Capture', '/collections'),
   ],
   accountant: [
     nav('home', 'Control room', '/'),
+    nav('notifications', 'Notifications', '/notifications', undefined, true),
     nav('approvals', 'Approvals', '/approvals', b('payments', 'pending_reconciliation')),
     nav('reconciliation', 'Reconciliation', '/reconciliation', b('payments', 'pending_reconciliation')),
     nav('reports', 'Ledger and reports', '/reports'),
   ],
   marketing: [
     nav('home', 'Product reach', '/'),
+    nav('notifications', 'Notifications', '/notifications', undefined, true),
     nav('reports', 'Reports', '/reports'),
   ],
   client: [
+    nav('notifications', 'Notifications', '/notifications', undefined, true),
     nav('my-loans', 'My loans', '/loans'),
     nav('my-applications', 'My applications', '/applications'),
     nav('apply', 'Apply', '/apply'),

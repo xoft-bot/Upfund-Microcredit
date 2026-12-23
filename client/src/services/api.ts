@@ -354,6 +354,23 @@ export function listLoans(token: string, params: ListParams = {}): Promise<Paged
 export function listClients(token: string, params: ListParams = {}): Promise<Paged> {
   return request<Paged>(`/api/v1/clients${readQuery(params)}`, bearer(token));
 }
+export interface KycQueueItem { clientId: string; clientRef: string; clientName: string; branchId: string; branchName: string; kycId: string | null; status: 'pending' | 'verified' | 'rejected'; verificationMethod: string | null; evidenceNotes: string | null; reason: string | null; reviewedBy: string | null; reviewedAt: string | null; createdAt: string }
+export function getKycQueue(token: string, options: { branchId?: string; status?: 'pending' | 'verified' | 'rejected' } = {}): Promise<{ items: KycQueueItem[] }> {
+  return request<{ items: KycQueueItem[] }>(`/api/v1/kyc/queue${readQuery(options)}`, bearer(token));
+}
+export function updateClientKyc(clientId: string, command: { branchId: string; status: 'pending' | 'verified' | 'rejected'; verificationMethod: string; evidenceNotes: string }, token: string): Promise<{ id: string; clientId: string; status: string; reviewedBy: string | null }> {
+  return request<{ id: string; clientId: string; status: string; reviewedBy: string | null }>(`/api/v1/clients/${encodeURIComponent(clientId)}/kyc`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'x-correlation-id': crypto.randomUUID() }, body: JSON.stringify(command) });
+}
+export interface InboxNotification { id: string; kind: string; title: string; body: string; href: string; branchId: string | null; createdAt: string; readAt: string | null }
+export function getNotifications(token: string, options: { unreadOnly?: boolean; limit?: number } = {}): Promise<{ items: InboxNotification[]; unreadCount: number }> {
+  return request<{ items: InboxNotification[]; unreadCount: number }>(`/api/v1/notifications${readQuery({ unreadOnly: options.unreadOnly ? 'true' : undefined, limit: options.limit })}`, bearer(token));
+}
+export function markNotificationRead(id: string, token: string): Promise<{ id: string; readAt: string }> {
+  return request<{ id: string; readAt: string }>(`/api/v1/notifications/${encodeURIComponent(id)}/read`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'x-correlation-id': crypto.randomUUID() } });
+}
+export function markAllNotificationsRead(token: string): Promise<{ updatedCount: number }> {
+  return request<{ updatedCount: number }>('/api/v1/notifications/read-all', { method: 'POST', headers: { authorization: `Bearer ${token}`, 'x-correlation-id': crypto.randomUUID() } });
+}
 export function listPayments(token: string, params: ListParams = {}): Promise<Paged> {
   return request<Paged>(`/api/v1/payments${readQuery(params)}`, bearer(token));
 }

@@ -28,6 +28,8 @@ import { registerApplicationSecurityRoutes } from './routes/applicationSecurity.
 import { registerLoanRestructuringRoutes } from './routes/loanRestructuring.js';
 import { registerClientImportRoutes } from './routes/clientImport.js';
 import { registerAccountingRoutes } from './routes/accounting.js';
+import { registerKycRoutes } from './routes/kyc.js';
+import { registerNotificationRoutes } from './routes/notifications.js';
 import { isProductionRuntime, validateRuntimeConfig } from './config.js';
 
 const workerServerFactory: FastifyServerFactory = (handler, options) => {
@@ -91,6 +93,8 @@ export function buildApp(options: { tokenVerifier?: TokenVerifier; userResolver?
   registerLoanRestructuringRoutes(app, options.tokenVerifier, options.userResolver);
   registerClientImportRoutes(app, options.tokenVerifier, options.userResolver);
   registerAccountingRoutes(app, options.tokenVerifier, options.userResolver);
+  registerKycRoutes(app, options.tokenVerifier, options.userResolver);
+  registerNotificationRoutes(app, options.tokenVerifier, options.userResolver);
   const auth = authMiddleware(options.tokenVerifier, options.userResolver);
   if (process.env.NODE_ENV !== 'production') {
   app.post('/api/stage1/commands/audit-ledger', {

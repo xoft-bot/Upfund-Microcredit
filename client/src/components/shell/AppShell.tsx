@@ -5,6 +5,7 @@ import { useQueueCounts, type QueueCountsState } from '../../hooks/useQueueCount
 import { breadcrumbsFor, countFor, countsEnabled, hasBottomBar, hasSearch, isRole, navFor, navGroupsFor, type NavItem, type Role } from '../../config/navConfig.js';
 import { GlobalSearch } from './GlobalSearch.js';
 import { BranchSelector } from './BranchSelector.js';
+import { getNotifications } from '../../services/api.js';
 
 export interface ShellProps {
   identity: AuthIdentity;
@@ -21,7 +22,8 @@ export interface ShellProps {
 /** Passed to every route via <Outlet context>. Read it with useOutletContext<ShellOutletContext>(). */
 export type ShellOutletContext = QueueCountsState & { role: Role; countsEnabled: boolean; getToken: () => Promise<string>; permissions: readonly string[]; branchId: string | null; clientId: string | null; userId: string | null; branches: ReadonlyArray<{ id: string; code: string; name: string }>; selectedBranchId?: string };
 
-function Badge({ item, counts }: { item: NavItem; counts: QueueCountsState['counts'] }) {
+function Badge({ item, counts, unreadCount }: { item: NavItem; counts: QueueCountsState['counts']; unreadCount: number }) {
+  if (item.inboxBadge) return unreadCount > 0 ? <span className="nav-badge" aria-label={`${unreadCount} unread notifications`}>{unreadCount > 99 ? '99+' : unreadCount}</span> : null;
   if (!item.badge) return null;
   const value = countFor(counts, item.badge);
   if (!value) return null;
@@ -38,11 +40,22 @@ export function AppShell({ identity, email, backendLive, identityError, onSignOu
   const enabled = countsEnabled(role);
   const queueCounts = useQueueCounts(getToken, enabled);
   const [drawer, setDrawer] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const location = useLocation();
   useEffect(() => { setDrawer(false); }, [location.pathname]);
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      try { const result = await getNotifications(await getToken(), { limit: 1 }); if (active) setUnreadCount(result.unreadCount); }
+      catch { if (active) setUnreadCount(0); }
+    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 60_000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [getToken, identity.uid]);
 
   const crumbs = breadcrumbsFor(role, location.pathname);
-  const bottomItems = hasBottomBar(role) ? items.slice(0, 4) : [];
+  const bottomItems = hasBottomBar(role) ? items.filter((item) => !item.inboxBadge).slice(0, 4) : [];
   // Manager is pinned to their own branch regardless of the picker (branch isolation);
   // everyone else (admin, with the cross-branch picker) uses whatever's selected.
   const effectiveBranchId = (role === 'manager' && identity.branchId) ? identity.branchId : selectedBranchId;
@@ -79,7 +92,7 @@ export function AppShell({ identity, email, backendLive, identityError, onSignOu
                   <li key={item.id}>
                     <NavLink to={item.path} end={item.path === '/' || item.id === 'classic'} className={({ isActive }) => `nav-link${isActive ? ' is-active' : ''}`}>
                       <span>{item.label}</span>
-                      <Badge item={item} counts={queueCounts.counts} />
+                      <Badge item={item} counts={queueCounts.counts} unreadCount={unreadCount} />
                     </NavLink>
                   </li>
                 ))}
@@ -109,7 +122,7 @@ export function AppShell({ identity, email, backendLive, identityError, onSignOu
           {bottomItems.map((item) => (
             <NavLink key={item.id} to={item.path} end={item.path === '/'} className={({ isActive }) => `bottombar-link${isActive ? ' is-active' : ''}`}>
               <span>{item.label}</span>
-              <Badge item={item} counts={queueCounts.counts} />
+              <Badge item={item} counts={queueCounts.counts} unreadCount={unreadCount} />
             </NavLink>
           ))}
         </nav>
