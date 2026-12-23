@@ -62,6 +62,7 @@ export function AppRoutes({ shell, collectorHome, reconciliation, accountantReco
           <Route path="collections" element={role === 'collector' ? collectorHome : manager ? assignmentManager : <Placeholder title="Collections" phase={4} />} />
           <Route path="collections/offline-queue" element={<OfflineQueuePage />} />
           <Route path="reconciliation" element={reconciliationView} />
+          <Route path="approvals" element={role === 'accountant' ? reconciliationView : <Navigate to="/applications/in_review" replace />} />
           <Route path="reports" element={reports} />
           <Route path="apply" element={<NewApplication />} />
 

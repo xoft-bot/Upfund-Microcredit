@@ -16,6 +16,21 @@ Status: active build plan based on the repository review and LoanTabs trial scre
 - The starter lending policy is an editable administrator setting: 10% monthly and seven grace days. Existing loans must retain their approved snapshots unless an explicit controlled change is made.
 - Financial classifications and institution-specific accounting policy must be approved by the institution; the product must show incomplete setup instead of guessing.
 
+### Owner-provided lending defaults (2026-12-24)
+
+- Country: Uganda; currency: UGX; timezone: Africa/Kampala.
+- Initial products: Business loan and Personal loan.
+- Principal limits: UGX 50,000 to UGX 3,000,000.
+- Product rate range: 10% to 20% **per month**. Admin selects flat or reducing-balance interest per product.
+- Repayment frequencies: daily, biweekly, or monthly.
+- Term: 14 to 28 days. Because this is a short term, product setup must validate that chosen installment count and frequency can produce a valid schedule within the selected dates; do not silently extend maturity.
+- Grace period: 7 days.
+- Fees depend on terms and conditions. Penalty type is percentage-configurable, with frequency/maximum/amount fields, preview and reversal; disabled until configured and enabled by an admin.
+- Collateral and guarantors are conditional per product/loan.
+- Institution category confirmed: UMRA Tier 4 non-deposit-taking MFI. Provisioning configuration must follow the applicable current UMRA category rules and remain admin-controlled/audited; do not combine it with deposit-taking MDI/SACCO provisions.
+- Contract wording is editable; templates are drafts pending legal review. E-signatures are approved for inclusion.
+- Default workflow recommendations: independent maker-checker approval, reasoned and audited decisions, in-app notifications, calendar of installments/maturities/follow-ups, branch-scoped permissions, and configurable policy rather than hard-coded institution assumptions.
+
 ### Remaining policy and owner inputs
 
 - No institution-approved chart-of-accounts mapping or financial close signoff is recorded in the reviewed evidence.

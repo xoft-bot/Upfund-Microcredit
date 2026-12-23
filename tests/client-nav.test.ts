@@ -67,6 +67,10 @@ describe('canAccess', () => {
   it('does not match by string prefix alone', () => {
     expect(canAccess('collector', '/loansX')).toBe(false);
   });
+  it('exposes the consolidated approval entry only to authorized review roles', () => {
+    for (const role of ['admin', 'manager', 'accountant'] as Role[]) expect(canAccess(role, '/approvals')).toBe(true);
+    for (const role of ['officer', 'collector', 'marketing', 'client'] as Role[]) expect(canAccess(role, '/approvals')).toBe(false);
+  });
   it('lets client and officer reach the draft form paths', () => {
     expect(canAccess('client', '/apply')).toBe(true);
     expect(canAccess('officer', '/applications/new')).toBe(true);

@@ -46,6 +46,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     nav('home', 'Overview', '/'),
     nav('clients', 'Clients', '/clients'),
     nav('applications', 'Applications', '/applications', b('applications', 'in_review')),
+    nav('approvals', 'Approvals', '/approvals', b('applications', 'in_review')),
     nav('loans', 'Loans', '/loans', b('loans', 'overdue')),
     nav('collections', 'Collections', '/collections'),
     nav('reconciliation', 'Reconciliation', '/reconciliation', b('payments', 'pending_reconciliation')),
@@ -55,6 +56,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     nav('home', 'Overview', '/'),
     nav('clients', 'Clients', '/clients'),
     nav('applications', 'Applications', '/applications', b('applications', 'in_review')),
+    nav('approvals', 'Approvals', '/approvals', b('applications', 'in_review')),
     nav('loans', 'Loans', '/loans', b('loans', 'overdue')),
     nav('collections', 'Collections', '/collections'),
     nav('reconciliation', 'Reconciliation', '/reconciliation', b('payments', 'pending_reconciliation')),
@@ -74,6 +76,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   ],
   accountant: [
     nav('home', 'Control room', '/'),
+    nav('approvals', 'Approvals', '/approvals', b('payments', 'pending_reconciliation')),
     nav('reconciliation', 'Reconciliation', '/reconciliation', b('payments', 'pending_reconciliation')),
     nav('reports', 'Ledger and reports', '/reports'),
   ],
