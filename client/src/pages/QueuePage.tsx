@@ -82,15 +82,35 @@ export default function QueuePage({ module }: { module: ListModule }) {
   const queueName = module !== 'clients' && queue ? queueLabel(module, queue) : undefined;
   const heading = role === 'client' ? `My ${TITLES[module].toLowerCase()}` : TITLES[module];
   const rows: ListRow[] = data?.items ?? [];
+  const summary = module === 'applications'
+    ? [
+      { label: 'In review', value: countFor(counts, { module: 'applications', queue: 'in_review' }), tone: 'teal' },
+      { label: 'Approved', value: countFor(counts, { module: 'applications', queue: 'approved' }), tone: 'mint' },
+      { label: 'Drafts', value: countFor(counts, { module: 'applications', queue: 'draft' }), tone: 'navy' },
+      { label: 'Rejected', value: countFor(counts, { module: 'applications', queue: 'rejected' }), tone: 'coral' },
+    ]
+    : module === 'clients'
+      ? [{ label: 'Total clients', value: data?.total, tone: 'teal' }]
+      : [];
 
   return (
     <section className="queue-page">
-      <div className="page-head">
-        <h1>{heading}{queueName ? `: ${queueName}` : ''}</h1>
-        {module === 'applications' && canCreateApplication(role) && <Link className="primary-button page-action" to="/applications/new">New application</Link>}
-        {module === 'clients' && canCreateClient(role) && <Link className="primary-button page-action" to="/clients/new">Add client</Link>}
-        {module === 'clients' && permissions.includes('clients.import') && <Link className="secondary-button page-action" to="/clients/import">Import CSV</Link>}
+      <div className="queue-hero">
+        <div>
+          <p className="eyebrow">LENDING WORKSPACE</p>
+          <h1>{heading}{queueName ? `: ${queueName}` : ''}</h1>
+          <p className="queue-hero-copy">Search, review, and open records without losing the operational context around them.</p>
+        </div>
+        <div className="queue-actions">
+          {module === 'applications' && canCreateApplication(role) && <Link className="primary-button" to="/applications/new">New application</Link>}
+          {module === 'clients' && canCreateClient(role) && <Link className="primary-button" to="/clients/new">Add client</Link>}
+          {module === 'clients' && permissions.includes('clients.import') && <Link className="secondary-button" to="/clients/import">Import CSV</Link>}
+        </div>
       </div>
+
+      {summary.length > 0 && <div className="queue-summary" aria-label={`${TITLES[module]} key figures`}>
+        {summary.map((item) => <div key={item.label} className={`queue-summary-card queue-summary-${item.tone}`}><span>{item.label}</span><strong>{item.value ?? (loading ? '…' : '–')}</strong></div>)}
+      </div>}
 
       {module !== 'clients' && (
         <div className="ql-tabs" role="tablist" aria-label={`${TITLES[module]} queues`}>

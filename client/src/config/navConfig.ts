@@ -39,8 +39,8 @@ const nav = (id: string, label: string, path: string, badge?: CountRef): NavItem
 const b = (module: CountModule, queue: string): CountRef => ({ module, queue });
 
 
-// "Accounting (read)" and "Admin" are intentionally absent: no backend until Phase 6.
-// Collector "Sync" and "History" live inside the existing collector workflow until Phase 4.
+// Dedicated accounting/admin navigation is not exposed until those screen routes are complete.
+// Collector sync/history remain inside the existing collector workflow.
 export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   admin: [
     nav('home', 'Overview', '/'),
