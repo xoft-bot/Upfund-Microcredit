@@ -280,6 +280,7 @@ export const nativeInputs = {
     loanId: id,
     status: z.enum(["active", "overdue", "defaulted", "written_off", "completed"]),
     reason: text.max(500),
+    writeOffAccountCode: z.string().trim().min(2).max(64).optional(),
   }),
 };
 export type NativeApplication = z.infer<typeof applicationDetail>;

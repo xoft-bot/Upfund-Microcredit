@@ -117,6 +117,7 @@ export async function reversePaymentOnClient(client: DbClient, input: ReversePay
     `SELECT id, branch_id, outstanding_principal, status FROM loans WHERE id = $1 FOR UPDATE`, [source.loan_id],
   );
   if (!loan.rowCount || loan.rows[0].branch_id !== input.branchId) throw new Error('LOAN_NOT_FOUND_OR_BRANCH_DENIED');
+  if (loan.rows[0].status === 'written_off') throw new Error('WRITTEN_OFF_LOAN_REQUIRES_ACCOUNTING_ADJUSTMENT');
 
   const allocations = await client.query<{
     schedule_id: string; principal_amount: number; penalty_amount: number; interest_amount: number;

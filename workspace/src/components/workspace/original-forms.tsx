@@ -67,7 +67,7 @@ export const originalForms: Record<OriginalAction, FormRule> = {
   postBatch: { title: "New batch", confirm: "Submit batch", roles: ["admin", "manager"], money: true, note: "If the three amounts agree, Upfund posts the batch at once. If not, another manager must review it.", fields: [{ key: "paymentIds", label: "Payments", type: "payments" }, { key: "expectedAmount", label: "Expected (UGX)", type: "amount" }, { key: "submittedAmount", label: "Handed in (UGX)", type: "amount" }, { key: "batchReference", label: "Batch reference", max: 128 }, { key: "policyVersion", label: "Allocation policy", max: 64, hint: "The version set up in Upfund for this branch." }] },
   decideBatch: { title: "Review batch", confirm: "Save decision", roles: ["admin", "manager"], money: true, note: "Approving posts the batch with its difference.", fields: [{ key: "decision", label: "Decision", options: decide }, { key: "decisionReason", label: "Reason", max: 500 }, { key: "policyVersion", label: "Allocation policy", max: 64 }] },
   saveProductTerms: { title: "Edit terms", confirm: "Save", roles: ["admin"], note: "New terms apply to loans paid out from now on.", fields: [{ key: "annualRatePercent", label: "Yearly rate (%)", type: "number" }, { key: "installments", label: "Instalments", type: "number" }, { key: "repaymentCycle", label: "Paid", options: [["monthly", "Every month"], ["biweekly", "Every two weeks"]] }, { key: "gracePeriodDays", label: "Grace days", type: "number" }] },
-  transitionLoan: { title: "Change status", permission: "loans.transition", roles: ["admin", "manager"], note: "This changes the loan's status only. It posts nothing to the accounts, a write-off included.", fields: [{ key: "status", label: "New status", options: (_me, initial) => nextLoanStatus[initial["current"] ?? ""] ?? [] }, { key: "reason", label: "Reason", max: 500 }] },
+  transitionLoan: { title: "Change status", permission: "loans.transition", roles: ["admin", "manager"], note: "A write-off posts the outstanding principal to the selected accounting account. Completion requires all instalments to be paid.", fields: [{ key: "status", label: "New status", options: (_me, initial) => nextLoanStatus[initial["current"] ?? ""] ?? [] }, { key: "reason", label: "Reason", max: 500 }, { key: "writeOffAccountCode", label: "Approved loss or allowance account code", optional: true, max: 64 }] },
 };
 export function originalAllowed(action: OriginalAction, roles: string[], permissions: string[]) {
   const rule = originalForms[action];
@@ -86,6 +86,10 @@ export function parseOriginalInput(action: OriginalAction, raw: Record<string, s
   for (const f of originalForms[action].fields) {
     if (f.type === "amount" || f.type === "number") d[f.key] = raw[f.key]?.trim() ? Number(raw[f.key]) : undefined;
     if (f.optional && !raw[f.key]?.trim()) delete d[f.key];
+  }
+  if (action === "transitionLoan") {
+    if (raw["status"] !== "written_off") delete d["writeOffAccountCode"];
+    else if (!raw["writeOffAccountCode"]?.trim()) throw new ApiError("VALIDATION", "Enter the approved loss or allowance account code.");
   }
   if (action === "updateAccount") d["active"] = raw["active"] === "true";
   if (action === "addGuarantor") d["consentConfirmed"] = raw["consentConfirmed"] === "true";

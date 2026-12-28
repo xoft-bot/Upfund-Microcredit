@@ -292,7 +292,7 @@ export function decideApplication(id: string, command: { decision: 'approve' | '
 export function disburseLoan(id: string, command: { disbursementReference: string; idempotencyKey: string }, token: string): Promise<{ loanId: string; status: string; disbursementReference: string; amount: number; created: boolean }> {
   return request<{ loanId: string; status: string; disbursementReference: string; amount: number; created: boolean }>(`/api/v1/loans/${id}/disburse`, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(command) });
 }
-export function transitionLoanStatus(id: string, command: { status: 'active' | 'overdue' | 'defaulted' | 'written_off' | 'completed'; reason: string }, token: string): Promise<{ loanId: string; status: string }> {
+export function transitionLoanStatus(id: string, command: { status: 'active' | 'overdue' | 'defaulted' | 'written_off' | 'completed'; reason: string; writeOffAccountCode?: string }, token: string): Promise<{ loanId: string; status: string }> {
   return request<{ loanId: string; status: string }>(`/api/v1/loans/${encodeURIComponent(id)}/status`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'x-correlation-id': crypto.randomUUID() }, body: JSON.stringify(command) });
 }
 

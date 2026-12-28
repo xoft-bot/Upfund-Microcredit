@@ -11,7 +11,7 @@ interface KycBody { status: 'verified' | 'rejected'; verificationMethod: string;
 interface RiskBody { score: number; riskGrade: string; status: 'approved' | 'declined'; policyVersion: string; rationale: string; }
 interface DecisionBody { decision: 'approve' | 'reject'; reason: string; }
 interface DisbursementBody { disbursementReference: string; idempotencyKey: string; }
-interface TransitionBody { status: 'active' | 'overdue' | 'defaulted' | 'written_off' | 'completed'; reason: string; }
+interface TransitionBody { status: 'active' | 'overdue' | 'defaulted' | 'written_off' | 'completed'; reason: string; writeOffAccountCode?: string; }
 
 export function registerLifecycleRoutes(app: FastifyInstance, verifier?: TokenVerifier, resolveUser?: UserResolver): void {
   const auth = authMiddleware(verifier, resolveUser);
@@ -84,6 +84,6 @@ export function registerLifecycleRoutes(app: FastifyInstance, verifier?: TokenVe
 
   app.post<{ Params: { id: string }; Body: TransitionBody }>('/api/v1/loans/:id/status', {
     preHandler: [auth, requireRoles(['admin', 'manager']), requirePermissions('loans.transition')],
-    schema: { body: { type: 'object', required: ['status', 'reason'], additionalProperties: false, properties: { status: { type: 'string', enum: ['active', 'overdue', 'defaulted', 'written_off', 'completed'] }, reason: { type: 'string', minLength: 1, maxLength: 500 } } } },
-  }, async (request) => ({ ok: true, data: await transitionLoan(request.actor!, request.params.id, request.body.status, request.body.reason, String(request.headers['x-correlation-id'])), correlationId: request.headers['x-correlation-id'], version: SYSTEM_VERSION }));
+    schema: { body: { type: 'object', required: ['status', 'reason'], additionalProperties: false, properties: { status: { type: 'string', enum: ['active', 'overdue', 'defaulted', 'written_off', 'completed'] }, reason: { type: 'string', minLength: 1, maxLength: 500 }, writeOffAccountCode: { type: 'string', minLength: 2, maxLength: 64 } } } },
+  }, async (request) => ({ ok: true, data: await transitionLoan(request.actor!, request.params.id, request.body.status, request.body.reason, String(request.headers['x-correlation-id']), request.body.writeOffAccountCode), correlationId: request.headers['x-correlation-id'], version: SYSTEM_VERSION }));
 }

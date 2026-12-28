@@ -52,16 +52,18 @@ test('partial payments retain overdue status while past-grace instalments remain
         charge_due bigint, charge_paid bigint
       );
       INSERT INTO loans VALUES ('late','active',7,60), ('caught-up','overdue',7,60),
-        ('defaulted','defaulted',7,60), ('finished','overdue',7,0);
+        ('defaulted','defaulted',7,60), ('finished','overdue',7,0), ('interest-due','active',7,0);
       INSERT INTO repayment_schedules VALUES
         ('late','2026-12-01','open',100,40,0,0,0,0,0,0),
-        ('caught-up','2026-12-01','paid',100,100,0,0,0,0,0,0);
+        ('caught-up','2026-12-01','paid',100,100,0,0,0,0,0,0),
+        ('interest-due','2026-12-01','open',100,100,10,0,0,0,0,0);
     `);
     const status = async (id) => (await db.query(refreshLoanStatusAfterPaymentSql, [id, '2026-12-09T12:00:00Z'])).rows[0].status;
     assert.equal(await status('late'), 'overdue');
     assert.equal(await status('caught-up'), 'active');
     assert.equal(await status('defaulted'), 'defaulted');
     assert.equal(await status('finished'), 'completed');
+    assert.equal(await status('interest-due'), 'overdue');
   } finally {
     await db.close();
   }

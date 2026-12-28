@@ -34,14 +34,18 @@ The release configuration described in the README is still needed.
 - Overdue detection now covers disbursed loans before their first payment
   and preserves overdue status after partial payments while past-grace
   instalments remain. See [OVERDUE-OPERATIONS.md](OVERDUE-OPERATIONS.md).
-  The original collector-report overdue-day test was previously reported
-  failing and remains a separate outstanding check.
-- Review the reported overdue, partial-payment, unpaid-interest, write-off,
-  returning-borrower evidence and reconciliation limitations with the owner
-  and accountant. No financial rules were changed in this integration.
+  The collector-report integration checks passed in a focused local rerun.
+- Loan completion now requires all scheduled instalments to be paid. Write-offs
+  post outstanding principal to an explicitly selected, classified expense or
+  credit-balance allowance account. Historical unposted write-offs are not
+  automatically corrected. The accountant must reconcile historical balances
+  and approve the account mapping and allowance treatment before release.
+- Existing completed loans with unpaid interest require a reviewed correction
+  plan. The change does not reopen or rewrite historical loans.
+- Review returning-borrower evidence and reconciliation limitations.
 - Confirm the current database version, backup and deployment configuration
   through the existing release process before a production release.
 - Simultaneous staff activity, representative load and real-device journeys
   remain unverified.
 
-No production deployment or migration was performed by this work.
+The public health endpoint and both entry URLs returned HTTP 200 during the latest check. This does not verify live schema, balances, login or scheduled execution. No production deployment or migration was performed by this work.

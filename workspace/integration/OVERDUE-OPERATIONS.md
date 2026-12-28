@@ -6,12 +6,12 @@ An instalment becomes overdue on the day after its due date plus the loan's
 grace days, using Africa/Kampala calendar dates. A borrower with no payments
 can therefore become overdue. Partial payments leave the loan overdue while
 an older instalment remains past grace. Defaulted loans retain their status
-unless the existing principal-completion rule completes the loan.
+until all scheduled instalments have been paid.
 
 Each transition locks and rechecks the loan and its schedules, then records
 an audit event. A payment arriving after the scan can make the transition
 unnecessary. Repeated cycles do not transition already-overdue loans again.
-The existing principal-only completion rule is unchanged.
+A loan completes only after principal and all open scheduled components are paid.
 
 ## Server setup required
 

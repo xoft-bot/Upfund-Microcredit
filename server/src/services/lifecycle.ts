@@ -4,6 +4,7 @@ import type { Actor } from '../../../shared/contracts.js';
 import { insertAuditEvent, pool, withTransaction, type DbClient } from '../db.js';
 import { assertApplicationTransition, assertKycTransition, assertLoanTransition, type ApplicationStatus, type KycStatus, type LoanStatus } from './state-machines.js';
 import { postLedgerTransactionOnClient } from './ledger.js';
+import { unpaidScheduleComponents } from './overdue-schedule.js';
 import { loadProductTerms, buildRepaymentSchedule, persistRepaymentSchedule } from './schedule.js';
 
 export class LifecycleError extends Error {
@@ -565,14 +566,43 @@ export async function disburseLoan(actor: Actor, loanId: string, input: { disbur
   });
 }
 
-export async function transitionLoan(actor: Actor, loanId: string, status: Exclude<LoanStatus, 'approved'>, reason: string, correlationId?: string): Promise<{ loanId: string; status: string }> {
+export async function transitionLoan(actor: Actor, loanId: string, status: Exclude<LoanStatus, 'approved'>, reason: string, correlationId?: string, writeOffAccountCode?: string): Promise<{ loanId: string; status: string }> {
   if (!reason.trim()) fail('TRANSITION_REASON_REQUIRED', 'A transition reason is required');
   return withTransaction(async (client) => {
     const loan = await findLoan(client, loanId, true);
     assertBranchScope(actor, loan.branch_id);
     assertLoanTransition(loan.status, status);
+    const requestCorrelationId = correlationId ?? randomUUID();
+    if (status === 'completed') {
+      const open = await client.query(`SELECT 1 FROM repayment_schedules s WHERE s.loan_id = $1 AND (s.status = 'open' OR ${unpaidScheduleComponents}) LIMIT 1`, [loanId]);
+      if (toNumber(loan.outstanding_principal) !== 0 || open.rowCount) {
+        fail('LOAN_BALANCE_REMAINS', 'A loan with unpaid instalments cannot be completed', 409);
+      }
+    }
+    if (status === 'written_off') {
+      if (!writeOffAccountCode?.trim()) fail('WRITE_OFF_ACCOUNT_REQUIRED', 'Select the approved loss or allowance account', 400);
+      const account = await client.query(`SELECT code FROM chart_of_accounts
+        WHERE code = $1 AND active = true
+          AND ((category = 'expense' AND normal_side = 'debit') OR (category = 'asset' AND normal_side = 'credit'))
+        FOR UPDATE`, [writeOffAccountCode!.trim()]);
+      if (!account.rowCount) fail('WRITE_OFF_ACCOUNT_INVALID', 'Select an active expense or credit-balance allowance account', 400);
+      const closedPeriod = await client.query(`SELECT 1 FROM accounting_periods
+        WHERE status = 'closed' AND (now() AT TIME ZONE 'Africa/Kampala')::date BETWEEN date_from AND date_to LIMIT 1`);
+      if (closedPeriod.rowCount) fail('ACCOUNTING_PERIOD_CLOSED', 'The current accounting period is closed', 409);
+      const principal = toNumber(loan.outstanding_principal);
+      if (principal <= 0) fail('WRITE_OFF_NO_PRINCIPAL', 'No outstanding principal to write off', 409);
+      await postLedgerTransactionOnClient(client, {
+        actorUserId: actor.userId, sourceType: 'loan_write_off', sourceId: loanId,
+        idempotencyKey: `loan-write-off:${loanId}`, correlationId: requestCorrelationId,
+        branchId: loan.branch_id, description: `Principal write-off: ${reason.trim()}`,
+        lines: [
+          { accountCode: writeOffAccountCode!.trim(), side: 'debit', amount: principal },
+          { accountCode: 'loan.receivable', side: 'credit', amount: principal },
+        ],
+      });
+    }
     await client.query(`UPDATE loans SET status = $1, version = version + 1 WHERE id = $2`, [status, loanId]);
-    await insertAuditEvent(client, { actorUserId: actor.userId, action: `loan.status.${status}`, entityType: 'loan', entityId: loanId, branchId: loan.branch_id, correlationId: correlationId ?? randomUUID(), metadata: { reason: reason.trim() } });
+    await insertAuditEvent(client, { actorUserId: actor.userId, action: `loan.status.${status}`, entityType: 'loan', entityId: loanId, branchId: loan.branch_id, correlationId: requestCorrelationId, metadata: { reason: reason.trim(), ...(status === 'written_off' ? { writeOffAccountCode, principal: toNumber(loan.outstanding_principal) } : {}) } });
     return { loanId, status };
   });
 }
