@@ -19,7 +19,7 @@ export function leaveOut(parts: string[], outDir: string, where: string): Plugin
       const found = await this.resolve(id, from, { skipSelf: true });
       return found && barred.some((b) => found.id.startsWith(b)) ? refuses : null;
     },
-    load(id) { return id === refuses ? `const refuse = () => { throw new Error('Not part of ${where}'); };\nexport const cloudApi = new Proxy({}, { get: refuse }), trialApi = cloudApi, trial = refuse, supabase = cloudApi, lovable = cloudApi;` : null; },
+    load(id) { return id === refuses ? `const refuse = () => { throw new Error('Not part of ${where}'); };\nexport const cloudApi = new Proxy({}, { get: refuse }), trialApi = cloudApi, trial = refuse, supabase = cloudApi, lovable = cloudApi, summariseOverdue = refuse, writeOverdueSummary = refuse;` : null; },
     generateBundle(_options, bundle) {
       for (const file of Object.values(bundle)) if (file.type === "chunk") for (const id of Object.keys(file.modules)) if (barred.some((b) => id.startsWith(b)) || id.includes("@supabase")) this.error(`${id} must not be in ${where}`);
     },

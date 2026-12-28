@@ -160,7 +160,7 @@ export type ListName = keyof ListRows;
 /** What a list screen asks for. `status` also takes the groups a screen shows together, such as "open" loans or "waiting" applications. */
 export interface ListQuery {
   limit: number; offset?: number | undefined; q?: string | undefined; id?: string | undefined; status?: string | undefined; product?: string | undefined; method?: string | undefined; from?: string | undefined; to?: string | undefined; clientId?: string | undefined;
-  assignedTo?: string | undefined; dueBy?: string | undefined; minDays?: number | undefined; uncounted?: boolean | undefined; sort?: "recent" | "due" | undefined;
+  assignedTo?: string | undefined; dueBy?: string | undefined; minDays?: number | undefined; maxDays?: number | undefined; uncounted?: boolean | undefined; sort?: "recent" | "due" | "owed" | undefined;
 }
 /** `total` and `amount` cover everything that matches, not only the rows returned; `counts` cover the whole list. */
 export interface Page<T> { rows: T[]; total: number; amount: number | null; counts: Record<string, number>; unavailableFields?: string[] }
@@ -195,6 +195,8 @@ export interface WorkspaceApi {
   directory(): Promise<Record<string, string>>;
   statement(loanId: string): Promise<Statement>;
   activity(): Promise<ActivityItem[]>;
+  /** A short note on newly overdue loans, written from totals only. Null when none could be written. */
+  overdueText(figures: import("@/lib/overdue-summary").OverdueFigures): Promise<string | null>;
   team(): Promise<TeamMember[]>;
   branches(): Promise<Branch[]>;
   clientRecord(clientId: string): Promise<ClientRecord>;

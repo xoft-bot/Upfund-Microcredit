@@ -38,6 +38,7 @@ import { Route as AuthenticatedTeamRouteImport } from './routes/_authenticated/t
 import { Route as AuthenticatedApplicationsApplicationIdRouteImport } from './routes/_authenticated/applications_.$applicationId'
 import { Route as AuthenticatedClientsClientIdRouteImport } from './routes/_authenticated/clients_.$clientId'
 import { Route as AuthenticatedLoansLoanIdRouteImport } from './routes/_authenticated/loans_.$loanId'
+import { Route as ApiPublicOverdueSummaryRouteImport } from './routes/api/public/overdue-summary'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -192,6 +193,11 @@ const AuthenticatedLoansLoanIdRoute =
     path: '/loans/$loanId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicOverdueSummaryRoute = ApiPublicOverdueSummaryRouteImport.update({
+  id: '/api/public/overdue-summary',
+  path: '/api/public/overdue-summary',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -222,6 +228,7 @@ export interface FileRoutesByFullPath {
   '/applications/$applicationId': typeof AuthenticatedApplicationsApplicationIdRoute
   '/clients/$clientId': typeof AuthenticatedClientsClientIdRoute
   '/loans/$loanId': typeof AuthenticatedLoansLoanIdRoute
+  '/api/public/overdue-summary': typeof ApiPublicOverdueSummaryRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -252,6 +259,7 @@ export interface FileRoutesByTo {
   '/applications/$applicationId': typeof AuthenticatedApplicationsApplicationIdRoute
   '/clients/$clientId': typeof AuthenticatedClientsClientIdRoute
   '/loans/$loanId': typeof AuthenticatedLoansLoanIdRoute
+  '/api/public/overdue-summary': typeof ApiPublicOverdueSummaryRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -284,6 +292,7 @@ export interface FileRoutesById {
   '/_authenticated/applications_/$applicationId': typeof AuthenticatedApplicationsApplicationIdRoute
   '/_authenticated/clients_/$clientId': typeof AuthenticatedClientsClientIdRoute
   '/_authenticated/loans_/$loanId': typeof AuthenticatedLoansLoanIdRoute
+  '/api/public/overdue-summary': typeof ApiPublicOverdueSummaryRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -316,6 +325,7 @@ export interface FileRouteTypes {
     | '/applications/$applicationId'
     | '/clients/$clientId'
     | '/loans/$loanId'
+    | '/api/public/overdue-summary'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -346,6 +356,7 @@ export interface FileRouteTypes {
     | '/applications/$applicationId'
     | '/clients/$clientId'
     | '/loans/$loanId'
+    | '/api/public/overdue-summary'
   id:
     | '__root__'
     | '/'
@@ -377,6 +388,7 @@ export interface FileRouteTypes {
     | '/_authenticated/applications_/$applicationId'
     | '/_authenticated/clients_/$clientId'
     | '/_authenticated/loans_/$loanId'
+    | '/api/public/overdue-summary'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -385,6 +397,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   TrialRoute: typeof TrialRoute
   UpfundRoute: typeof UpfundRoute
+  ApiPublicOverdueSummaryRoute: typeof ApiPublicOverdueSummaryRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -592,6 +605,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLoansLoanIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/overdue-summary': {
+      id: '/api/public/overdue-summary'
+      path: '/api/public/overdue-summary'
+      fullPath: '/api/public/overdue-summary'
+      preLoaderRoute: typeof ApiPublicOverdueSummaryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -659,6 +679,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   TrialRoute: TrialRoute,
   UpfundRoute: UpfundRoute,
+  ApiPublicOverdueSummaryRoute: ApiPublicOverdueSummaryRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

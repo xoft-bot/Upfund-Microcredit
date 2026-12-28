@@ -13,6 +13,14 @@
 - Write-offs require an explicit account and post principal only. Contractual
   interest is not automatically recognized as a loss by this operation.
 
+## New overdue loans note
+
+The Overview lists loans 1 to 7 days overdue from `GET /api/v1/reports/collector`. That report covers one branch and clients
+assigned to a collector. A short AI-written sentence is added by the address in `VITE_UPFUND_SUMMARY_URL` (set in
+`scripts/release-env.mjs`). It receives counts, amounts and days late, without names or references, and the signed-in person's
+Firebase token. It shows that token to `/api/v1/session` and answers only an admin, manager, officer or collector. It stores nothing.
+Build with `VITE_UPFUND_SUMMARY_URL=` (empty) to leave the sentence out; the figures and list stay.
+
 ## Before publishing
 
 1. Confirm the live database identity and migration history. Obtain and verify

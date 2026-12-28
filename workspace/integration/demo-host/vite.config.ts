@@ -15,7 +15,7 @@ export default defineConfig({
     "import.meta.env.VITE_UPFUND_HOST": JSON.stringify("false"),
   },
   envPrefix: "DEMO_ONLY_",
-  plugins: [leaveOut(["src/lib/api/cloud", "src/integrations"], outDir, "the demo"), tailwindcss(), react()],
+  plugins: [leaveOut(["src/lib/api/cloud", "src/integrations", "src/lib/overdue-summary.server", "src/lib/overdue-summary.functions"], outDir, "the demo"), tailwindcss(), react()],
   resolve: { alias: { "@": resolve(project, "src") }, dedupe: ["react", "react-dom", "@tanstack/react-router", "@tanstack/react-query"] },
   build: { outDir, emptyOutDir: true, sourcemap: false },
 });

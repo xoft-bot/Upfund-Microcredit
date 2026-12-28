@@ -20,6 +20,8 @@ export function releaseEnv(env = process.env, config = readFileSync(new URL('../
     VITE_UPFUND_APP_ORIGINS: env.VITE_UPFUND_APP_ORIGINS || DEFAULT_APP_ORIGIN,
     VITE_UPFUND_CLASSIC_PATH: env.VITE_UPFUND_CLASSIC_PATH || '/',
     VITE_UPFUND_DEMO_PATH: env.VITE_UPFUND_DEMO_PATH ?? '/demo/',
+    // Writes the short overdue note on the Overview from totals only. "" shows the figures without a note.
+    VITE_UPFUND_SUMMARY_URL: env.VITE_UPFUND_SUMMARY_URL ?? 'https://project--0356e4a3-aa73-4884-a181-0853fa13171e.lovable.app/api/public/overdue-summary',
     // Where the original app sends someone who is not signed in. "" keeps its own sign-in card.
     VITE_UPFUND_WORKSPACE_PATH: env.VITE_UPFUND_WORKSPACE_PATH ?? '/upfund/',
   };

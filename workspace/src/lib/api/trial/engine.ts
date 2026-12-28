@@ -9,6 +9,7 @@ import {
   type ParRange, type Payment, type PaymentMethod, type Product, type Quote, type Receipt, type Reconciliation, type Recovery, type Refund, type ReversalRequest, type RiskCheck,
   type ListName, type ListQuery, type ListRows, type Page, type ScoreRow, type Setting, type Statement, type Summary, type TeamMember, type WorkspaceApi, type WriteOff,
 } from "../contract";
+import { exampleSummary, type OverdueFigures } from "@/lib/overdue-summary";
 import { pageOf, sourcesFor, type ListSource } from "../list";
 
 type Part = "principal" | "interest" | "penalty";
@@ -276,6 +277,8 @@ export class TrialEngine implements EngineApi {
   reversalRequests(): ReversalRequest[] { this.staffOnly(); const ids = new Set(this.myPayments().map((p) => p.id)); return this.state.reversalRequests.filter((r) => ids.has(r.paymentId)); }
   directory(): Record<string, string> { this.staffOnly(); return Object.fromEntries(this.state.staff.map((s) => [s.id, s.name])); }
   team(): TeamMember[] { this.staffOnly(); return this.state.staff.map((s) => ({ ...s, roles: [...s.roles] })); }
+  /** Fixed example wording: the demo never asks the AI. */
+  overdueText(figures: OverdueFigures): string | null { this.staffOnly(); return exampleSummary(figures); }
   activity(): ActivityItem[] { this.staffOnly(); return this.state.activity.filter((a) => this.inScope(a.branchId)).map(({ branchId: _b, ...a }) => a).reverse().slice(0, 40); }
   branches(): Branch[] {
     this.staffOnly();

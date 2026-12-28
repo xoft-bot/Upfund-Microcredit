@@ -1,6 +1,7 @@
 // The existing Lovable Cloud adapter: the app's own stored records behind real sign-in.
 // Every write goes through a checked database function; the database is the authority for permissions and balances.
 import { supabase } from "@/integrations/supabase/client";
+import { summariseOverdue } from "@/lib/overdue-summary.functions";
 import {
   allocationOrders, ApiError, exampleLoan, type AllocationResult, type Client, type FinanceCheck, type Instalment, type LoanState, type ParPoint, type Payment,
   type Reconciliation, type ScoreRow, type Statement, type Summary, type AuditEntry, type WorkspaceApi, type Product, type Application, type ApplicationStatus,
@@ -29,6 +30,7 @@ const missing = async (): Promise<never> => { throw new ApiError("NOT_AVAILABLE"
 
 export const cloudApi: WorkspaceApi = {
   kind: "cloud",
+  overdueText: async (figures) => (await summariseOverdue({ data: figures })).text,
   summary: async () => check(await supabase.rpc("portfolio_overview")) as unknown as Summary,
   products: async (): Promise<Product[]> =>
     check(await supabase.from("loan_products").select("*").order("name")).map((p) => ({
