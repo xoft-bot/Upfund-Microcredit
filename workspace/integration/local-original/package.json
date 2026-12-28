@@ -1,0 +1,9 @@
+{
+  "name": "upfund-local-original-harness",
+  "private": true,
+  "type": "module",
+  "description": "Runs the untouched original Upfund backend on an embedded, throwaway database for local checks. Never deployed.",
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.4"
+  }
+}
