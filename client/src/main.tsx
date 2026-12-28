@@ -250,23 +250,24 @@ function App() {
   // Before sign-in (and while identity loads) keep the original header, without the shell.
   if (!identity) {
     return (
-      <main className="shell">
-        <header className="app-header">
-          <div className="header-topline">
-            <div>
-              <p className="eyebrow">UPFUND MICROCREDIT · WORKSPACE</p>
-              <h1>Upfund Microcredit</h1>
-              <p className="lede">Choose your real workspace or explore with demo records.</p>
-            </div>
-            {session && <button className="text-button sign-out-button" type="button" onClick={() => void signOutFirebase()}>Sign out</button>}
-          </div>
-          <div className={`status ${backendLive ? '' : 'offline'}`} role="status"><span className="dot" />Backend: {backendLive ? 'Live' : 'Unavailable'}</div>
+      <main className="entry-screen">
+        <header className="entry-header">
+          <div className="entry-brand"><img src="/upfund-mark.svg" alt="" /><strong>upfund</strong></div>
+          {session ? <button className="text-button" type="button" onClick={() => void signOutFirebase()}>Sign out</button> : <a className="entry-demo-button" href="/demo/trial/">Demo</a>}
+        </header>
+        <div className="entry-layout">
+          <section className="entry-intro">
+            <p className="eyebrow">MICROFINANCE WORKSPACE</p>
+            <h1>Small Loans.<br />Big Dreams.</h1>
+            <p>Manage clients, lending and collections in one workspace.</p>
+          </section>
+          <div className="entry-form">
           {authLoading ? <p className="empty-state" role="status">Loading authenticated workspace…</p>
             : !session ? <SignInCard />
               : identityLoading ? <p className="empty-state" role="status">Loading your authorized workspace…</p>
                 : <p className="form-error" role="alert">{identityError || 'This account is not authorized for field operations.'}</p>}
-        </header>
-        <footer className="footer">System version v{appVersion} ({gitSha}) · Backend: {backendLive ? 'Live' : 'Unavailable'}</footer>
+          </div>
+        </div>
       </main>
     );
   }

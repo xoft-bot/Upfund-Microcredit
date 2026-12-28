@@ -32,6 +32,21 @@ h1 { margin: 0; font-size: clamp(2rem, 8vw, 3.5rem); line-height: 1.05; }
 .entry-launch span { color: #b9e8e3; }
 @keyframes entry-launch-out { 0% { opacity: 0; } 15%, 70% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .entry-launch { display: none; } }
+.entry-screen { min-height: 100vh; background: #071d2b; color: #f4f8fa; padding: clamp(1rem, 4vw, 3rem); }
+.entry-header { display: flex; justify-content: space-between; align-items: center; max-width: 80rem; margin: 0 auto; }
+.entry-brand { display: flex; align-items: center; gap: .65rem; font-size: 1.65rem; letter-spacing: -.06em; }
+.entry-brand img { width: 2.75rem; height: 2.75rem; }
+.entry-demo-button { color: #d6f7f2; border: 1px solid #376071; border-radius: .65rem; padding: .65rem 1.1rem; text-decoration: none; font-weight: 700; }
+.entry-demo-button:hover { background: #173d4e; }
+.entry-layout { max-width: 70rem; min-height: 75vh; margin: 0 auto; display: grid; grid-template-columns: 1fr minmax(20rem, 29rem); align-items: center; gap: clamp(2rem, 7vw, 7rem); }
+.entry-intro .eyebrow { color: #55dcd0; }
+.entry-intro h1 { font-size: clamp(3rem, 6vw, 5.5rem); line-height: 1.03; letter-spacing: -.06em; }
+.entry-intro > p:last-child { color: #b5cbd5; font-size: 1.1rem; line-height: 1.6; max-width: 28rem; }
+.entry-form .auth-card { margin: 0; color: #102a43; border: 1px solid #d7e5eb; box-shadow: 0 24px 65px #0003; }
+.entry-form .auth-card h2 { font-size: 2rem; letter-spacing: -.045em; }
+.entry-form .eyebrow { color: #087b7a; }
+.entry-form .primary-button { background: #087f80; border-color: #087f80; }
+@media (max-width: 760px) { .entry-layout { min-height: auto; grid-template-columns: 1fr; gap: 1.5rem; padding: 2.5rem 0; } .entry-intro h1 { font-size: 2.6rem; } .entry-intro > p:last-child { margin-bottom: 0; } }
 .auth-card h2 { margin: 0 0 .75rem; }
 .workflow-grid { width: min(100%, 56rem); display: grid; gap: 1rem; }
 .field-card, .receipt-card { background: #fff; border: 1px solid #d9e2ec; border-radius: 1rem; padding: 1rem; box-shadow: 0 10px 28px rgba(16, 42, 67, .06); }
