@@ -357,6 +357,7 @@ body { min-width: 320px; }
 .staff-signin-demo { position: absolute; top: 24px; right: 28px; }
 .staff-signin-demo a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border: 1px solid hsl(var(--border)); border-radius: 8px; color: hsl(var(--primary)); font-size: 14px; font-weight: 700; text-decoration: none; }
 .staff-signin-demo a:hover { border-color: currentColor; }
+.dark .staff-signin-demo a { border-color: #44637C; color: #5FF0E4; }
 .staff-signin-main { display: grid; place-items: center; padding: 48px clamp(28px, 6vw, 88px); background: hsl(var(--card)); }
 .staff-signin-form { display: flex; flex-direction: column; gap: 20px; width: min(100%, 440px); }
 .staff-signin-heading { display: grid; gap: 10px; }
@@ -372,7 +373,7 @@ body { min-width: 320px; }
   .staff-signin { position: relative; }
   .staff-signin-main { position: static; }
   .staff-signin-demo { top: 16px; right: 16px; }
-  .staff-signin-demo a { border-color: #44637C; color: #fff; }
+  .staff-signin-demo a, .dark .staff-signin-demo a { border-color: #44637C; color: #fff; }
   .staff-signin-brand { flex: none; gap: 22px; padding: 28px 24px; }
   .staff-signin-logo { width: 200px; margin: 0 auto; }
   .staff-signin-intro { max-width: none; text-align: center; }
