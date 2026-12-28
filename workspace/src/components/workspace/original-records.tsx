@@ -177,7 +177,7 @@ export function OriginalLoan({ id, me, open }: ScreenProps & { id: string }) {
             {payable.has(d.status) && <Action action="recordPayment" me={me} open={open} initial={first} primary />}
           </>} />
           <StatRow items={[
-            { label: "Principal left", value: money(d.outstandingPrincipal), tone: d.status === "overdue" || d.status === "defaulted" ? "danger" : "info", testId: "principal-left" },
+            { label: d.status === "approved" ? "Payout status" : "Principal left", value: d.status === "approved" ? "Awaiting payout" : money(d.outstandingPrincipal), tone: d.status === "overdue" || d.status === "defaulted" ? "danger" : "info", testId: "principal-left" },
             { label: d.status === "approved" ? "Approved principal" : "Paid out", value: money(d.principalAmount), ...(d.status === "approved" ? { sub: "Awaiting payout" } : {}) },
             { label: payable.has(d.status) ? "Next instalment" : "Left unpaid", value: next ? money(next.remainingAmount) : "None", ...(next ? { sub: `Due ${dateLabel(next.dueOn)}` } : {}), tone: "warning" },
             { label: "Status", value: <StatusPill value={d.status} /> },

@@ -35,4 +35,13 @@ describe('overdue detection cron', () => {
     expect(result).toEqual({ processed: 0, transitioned: 0, skipped: true });
     expect(loadOverdueLoanIds).not.toHaveBeenCalled();
   });
+
+  it('does not count a loan that ceased to be overdue after the scan', async () => {
+    const transition = vi.fn(async (_actor, loanId: string) => loanId !== 'paid-in-the-meantime');
+    const result = await runOverdueDetectionCycle(options, {
+      loadOverdueLoanIds: async () => ['still-due', 'paid-in-the-meantime'],
+      transition,
+    });
+    expect(result).toEqual({ processed: 2, transitioned: 1, skipped: false });
+  });
 });

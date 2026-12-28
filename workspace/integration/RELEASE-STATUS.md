@@ -31,8 +31,11 @@ The release configuration described in the README is still needed.
 
 - Reproduce the complete isolated browser and database journeys on the
   integrated branch. The earlier handoff's results predate these changes.
-- The original collector-report overdue-day test was previously reported
-  failing. It remains unverified in this run.
+- Overdue detection now covers disbursed loans before their first payment
+  and preserves overdue status after partial payments while past-grace
+  instalments remain. See [OVERDUE-OPERATIONS.md](OVERDUE-OPERATIONS.md).
+  The original collector-report overdue-day test was previously reported
+  failing and remains a separate outstanding check.
 - Review the reported overdue, partial-payment, unpaid-interest, write-off,
   returning-borrower evidence and reconciliation limitations with the owner
   and accountant. No financial rules were changed in this integration.

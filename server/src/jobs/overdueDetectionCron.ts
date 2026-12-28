@@ -1,5 +1,6 @@
-import { withAdvisoryLock, pool } from '../db.js';
-import { transitionLoan } from '../services/lifecycle.js';
+import { pool, withTransaction, insertAuditEvent } from '../db.js';
+import { randomUUID } from 'node:crypto';
+import { overdueLoanIdsSql, overdueScheduleCondition } from '../services/overdue-schedule.js';
 import type { Actor } from '../../../shared/contracts.js';
 
 export interface OverdueDetectionCronOptions {
@@ -14,16 +15,31 @@ export interface OverdueDetectionCronDependencies {
 export interface OverdueDetectionCronResult { processed: number; transitioned: number; skipped: boolean; }
 
 async function loadOverdueLoanIds(asOf: Date): Promise<string[] | null> {
-  const result = await pool.query<{ id: string }>(
-    `SELECT DISTINCT l.id
-       FROM loans l
-       JOIN repayment_schedules s ON s.loan_id = l.id
-      WHERE l.status = 'active'
-        AND s.status = 'open'
-        AND s.due_on + l.grace_period_days < $1::date`,
-    [asOf],
-  );
+  const result = await pool.query<{ id: string }>(overdueLoanIdsSql, [asOf]);
   return result.rows.map((row) => row.id);
+}
+
+// Recheck after locking the loan. A payment may have arrived since the scan.
+async function markOverdueIfStillDue(actor: Actor, loanId: string, reason: string, asOf: Date): Promise<boolean> {
+  return withTransaction(async (client) => {
+    const loan = await client.query<{ status: string; branch_id: string }>(
+      'SELECT status, branch_id FROM loans WHERE id = $1 FOR UPDATE', [loanId],
+    );
+    const row = loan.rows[0];
+    if (!row || !['active', 'disbursed'].includes(row.status)) return false;
+    const due = await client.query<{ overdue: boolean }>(
+      `SELECT EXISTS (SELECT 1 FROM repayment_schedules s
+        JOIN loans l ON l.id = s.loan_id WHERE l.id = $1 AND ${overdueScheduleCondition('$2')}) AS overdue`,
+      [loanId, asOf],
+    );
+    if (!due.rows[0]?.overdue) return false;
+    await client.query("UPDATE loans SET status = 'overdue', version = version + 1 WHERE id = $1", [loanId]);
+    await insertAuditEvent(client, {
+      actorUserId: actor.userId, action: 'loan.status.overdue', entityType: 'loan',
+      entityId: loanId, branchId: row.branch_id, correlationId: randomUUID(), metadata: { reason },
+    });
+    return true;
+  });
 }
 
 function systemActor(actorUserId: string): Actor {
@@ -36,18 +52,18 @@ export async function runOverdueDetectionCycle(options: OverdueDetectionCronOpti
     const loanIds = await (dependencies.loadOverdueLoanIds ?? loadOverdueLoanIds)(asOf);
     if (!loanIds) return { processed: 0, transitioned: 0, skipped: true };
     const actor = systemActor(options.actorUserId);
-    const transition = dependencies.transition ?? ((a: Actor, loanId: string, reason: string) => transitionLoan(a, loanId, 'overdue', reason));
+    const transition = dependencies.transition ?? ((a: Actor, loanId: string, reason: string) => markOverdueIfStillDue(a, loanId, reason, asOf));
     let transitioned = 0;
     for (const loanId of loanIds) {
-      await transition(actor, loanId, 'Installment past due — detected by automated job');
-      transitioned += 1;
+      const result = await transition(actor, loanId, 'Installment past due — detected by automated job');
+      if (result !== false) transitioned += 1;
     }
     return { processed: loanIds.length, transitioned, skipped: false };
   };
 
-  const acquireLock = dependencies.acquireLock ?? (dependencies.loadOverdueLoanIds
-    ? ((work: () => Promise<OverdueDetectionCronResult>) => work())
-    : ((work: () => Promise<OverdueDetectionCronResult>) => withAdvisoryLock('letsgrow:overdue-detection-cron', work)));
+  // Each transition locks and rechecks its own loan, so overlapping cycles
+  // cannot repeat a transition and do not depend on session-level locks.
+  const acquireLock = dependencies.acquireLock ?? ((work: () => Promise<OverdueDetectionCronResult>) => work());
   const result = await acquireLock(run);
   return result ?? { processed: 0, transitioned: 0, skipped: true };
 }

@@ -3,6 +3,7 @@ import type { DbClient } from '../db.js';
 import { insertAuditEvent, withTransaction } from '../db.js';
 import { postLedgerTransactionOnClient } from './ledger.js';
 import { allocatePaymentWaterfall } from './payment-allocation.js';
+import { refreshLoanStatusAfterPaymentSql } from './overdue-schedule.js';
 
 type PaymentMethod = 'cash' | 'mobile_money';
 
@@ -280,11 +281,11 @@ export async function postManualPaymentOnClient(client: DbClient, input: ManualP
   );
   const paymentId = payment.rows[0].id;
   await client.query(`INSERT INTO receipts (payment_id, receipt_reference) VALUES ($1, $2)`, [paymentId, receiptReference]);
-  const updated = await client.query<{ outstanding_principal: number; status: string }>(
-    `UPDATE loans SET outstanding_principal = outstanding_principal - $1, status = CASE WHEN outstanding_principal - $1 = 0 THEN 'completed'::loan_status ELSE 'active'::loan_status END, version = version + 1
+  const balanceUpdate = await client.query<{ outstanding_principal: number; status: string }>(
+    `UPDATE loans SET outstanding_principal = outstanding_principal - $1, version = version + 1
       WHERE id = $2 AND outstanding_principal >= $1 RETURNING outstanding_principal, status`, [allocation.principalAmount, input.loanId],
   );
-  if (!updated.rowCount) throw new Error('LOAN_BALANCE_GUARD_FAILED');
+  if (!balanceUpdate.rowCount) throw new Error('LOAN_BALANCE_GUARD_FAILED');
   // One UPDATE per installment this payment actually touched (almost always one; more than
   // one only when the payment covered a prior installment's shortfall too). payment_installments
   // records the same per-installment split so reporting can attribute this payment's amount to
@@ -308,6 +309,12 @@ export async function postManualPaymentOnClient(client: DbClient, input: ManualP
       [paymentId, update.id, update.principalAmount, update.penaltyAmount, update.interestAmount],
     );
   }
+  // Determine status from the updated instalments, so a partial payment cannot
+  // clear an overdue status while an older instalment remains past grace.
+  const updated = await client.query<{ outstanding_principal: number; status: string }>(
+    refreshLoanStatusAfterPaymentSql,
+    [input.loanId, new Date()],
+  );
   const creditLines = [
     { accountCode: 'loan.receivable', side: 'credit' as const, amount: allocation.principalAmount },
     { accountCode: 'realized.penalty', side: 'credit' as const, amount: allocation.penaltyAmount },

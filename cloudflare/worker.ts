@@ -12,6 +12,8 @@ interface Env {
   FIREBASE_PROJECT_ID?: string;
   FIREBASE_API_KEY?: string;
   CORS_ORIGINS?: string;
+  OVERDUE_SCHEDULER_ENABLED?: string;
+  OVERDUE_SCHEDULER_ACTOR_USER_ID?: string;
 }
 
 let apiHandler: Promise<WorkerRouter> | undefined;
@@ -113,7 +115,7 @@ export default {
     }
   },
 
-  async scheduled(_event: { cron: string; scheduledTime: number }, env: Env, ctx: { waitUntil(promise: Promise<unknown>): void }): Promise<void> {
+  async scheduled(event: { cron: string; scheduledTime: number }, env: Env, ctx: { waitUntil(promise: Promise<unknown>): void }): Promise<void> {
     ctx.waitUntil((async () => {
       try {
         configureDatabase(env);
@@ -123,11 +125,20 @@ export default {
           const result = await runWithDatabasePool(requestPool, () => requestPool.query<{ ok: number }>('SELECT 1 AS ok'));
           if (result.rows[0]?.ok !== 1) throw new Error('DATABASE_HEALTH_CHECK_FAILED');
           console.info('database_keepalive_succeeded');
+          if (event.cron === '0 * * * *' && env.OVERDUE_SCHEDULER_ENABLED === 'true') {
+            if (!env.OVERDUE_SCHEDULER_ACTOR_USER_ID) throw new Error('OVERDUE_SCHEDULER_ACTOR_REQUIRED');
+            const { runOverdueDetectionCycle } = await import('../server/src/jobs/overdueDetectionCron.js');
+            const result = await runWithDatabasePool(requestPool, () => runOverdueDetectionCycle({
+              actorUserId: env.OVERDUE_SCHEDULER_ACTOR_USER_ID!,
+              asOf: new Date(event.scheduledTime),
+            }));
+            console.info('overdue_detection_completed', result);
+          }
         } finally {
           await requestPool.end();
         }
       } catch (error) {
-        console.error('database_keepalive_failed', safeErrorDescription(error));
+        console.error('scheduled_cycle_failed', safeErrorDescription(error));
       }
     })());
   },
