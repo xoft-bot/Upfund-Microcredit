@@ -10,35 +10,24 @@ window.addEventListener('beforeinstallprompt', (event) => {
 });
 
 export function PwaInstallPrompt() {
-  const [visible, setVisible] = useState(false);
-  const [instructions, setInstructions] = useState(false);
-  const [native, setNative] = useState(Boolean(pendingInstall));
+  const [available, setAvailable] = useState(Boolean(pendingInstall));
   useEffect(() => {
-    const standalone = window.matchMedia('(display-mode: standalone)').matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
-    let dismissed = false;
-    try { dismissed = sessionStorage.getItem('upfund-install-dismissed') === '1' || localStorage.getItem('upfund-installed') === '1'; } catch { /* storage unavailable */ }
-    if (!standalone && !dismissed) setVisible(true);
-    const available = () => setNative(true);
-    const installed = () => { pendingInstall = null; setVisible(false); setInstructions(false); try { localStorage.setItem('upfund-installed', '1'); } catch { /* storage unavailable */ } };
-    window.addEventListener('upfund-install-available', available);
+    const ready = () => setAvailable(true);
+    const installed = () => { pendingInstall = null; setAvailable(false); };
+    window.addEventListener('upfund-install-available', ready);
     window.addEventListener('appinstalled', installed);
-    return () => { window.removeEventListener('upfund-install-available', available); window.removeEventListener('appinstalled', installed); };
+    return () => { window.removeEventListener('upfund-install-available', ready); window.removeEventListener('appinstalled', installed); };
   }, []);
-  function dismiss() {
-    setVisible(false); setInstructions(false);
-    try { sessionStorage.setItem('upfund-install-dismissed', '1'); } catch { /* storage unavailable */ }
-  }
   async function install() {
-    if (!pendingInstall) { setInstructions(true); return; }
-    const event = pendingInstall; pendingInstall = null; setNative(false);
-    try { await event.prompt(); const choice = await event.userChoice; if (choice.outcome === 'accepted') setVisible(false); else dismiss(); }
-    catch { setInstructions(true); }
+    const event = pendingInstall;
+    if (!event) return;
+    pendingInstall = null;
+    setAvailable(false);
+    try { await event.prompt(); await event.userChoice; } catch { /* Browser may decline the prompt. */ }
   }
-  if (!visible) return null;
+  if (!available || window.matchMedia('(display-mode: standalone)').matches) return null;
   return <aside className="pwa-install" aria-label="Install Upfund">
-    <div><strong>Install Upfund</strong><p>Keep Upfund on your device for quick access.</p>
-      {instructions && <p role="status">On iPhone or iPad, tap Share, then Add to Home Screen. On Android or desktop, open your browser menu and choose Install app or Add to Home Screen.</p>}
-    </div>
-    <div className="pwa-install-actions"><button type="button" className="primary-button" onClick={() => void install()}>{native ? 'Install app' : 'How to install'}</button><button type="button" className="text-button" onClick={dismiss}>Not now</button></div>
+    <div><strong>Install Upfund</strong></div>
+    <div className="pwa-install-actions"><button type="button" className="primary-button" onClick={() => void install()}>Install app</button><button type="button" className="text-button" onClick={() => setAvailable(false)}>Dismiss</button></div>
   </aside>;
 }

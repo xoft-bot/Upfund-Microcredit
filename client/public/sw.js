@@ -1,5 +1,5 @@
-const SHELL_CACHE = 'letsgrow-shell-v3';
-const SHELL_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
+const SHELL_CACHE = 'upfund-shell-v4';
+const SHELL_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-192.png', '/icons/maskable-512.png'];
 const API_PATHS = ['/api/', '/health'];
 const STATIC_DESTINATIONS = new Set(['document', 'script', 'style', 'image', 'font', 'manifest']);
 
