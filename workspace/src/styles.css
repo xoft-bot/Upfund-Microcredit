@@ -817,6 +817,9 @@ a.stat:hover { border-color: hsl(var(--primary)); border-top-color: hsl(var(--pr
 
 .launch { display: none; }
 .launching .launch { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: var(--brand-navy); pointer-events: none; animation: launch-out .32s ease-in 1.18s forwards; }
+.demo-entry-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .6rem 1rem; background: #0b2635; color: white; font-size: .85rem; }
+.demo-entry-bar strong { margin-right: auto; }
+.demo-entry-bar a { color: #9debe3; text-decoration: underline; padding: .25rem; }
 .launch .brand { width: min(380px, 68vw); }
 .launch-line path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: launch-draw .55s ease-out forwards; }
 .launch-fill { transform: translateY(400px); animation: launch-rise .65s cubic-bezier(.3, .7, .3, 1) .2s forwards; }

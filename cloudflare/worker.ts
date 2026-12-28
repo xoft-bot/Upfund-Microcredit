@@ -70,6 +70,12 @@ function isApiRequest(url: URL): boolean {
 export default {
   async fetch(request: Request, env: Env, ctx: { waitUntil(promise: Promise<unknown>): void }): Promise<Response> {
     const url = new URL(request.url);
+    // The demo is a separate client application. Serve its own entry document on
+    // direct visits and reloads of its client-side routes.
+    if (request.method === 'GET' && (url.pathname === '/demo' || url.pathname.startsWith('/demo/')) && !url.pathname.split('/').at(-1)?.includes('.')) {
+      const entry = new URL('/demo/index.html', url);
+      return env.ASSETS.fetch(new Request(entry, request));
+    }
     if (!isApiRequest(url)) return env.ASSETS.fetch(request);
 
     if (url.pathname === '/health') {

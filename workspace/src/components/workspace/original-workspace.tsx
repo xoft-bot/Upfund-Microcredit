@@ -72,7 +72,7 @@ export function OriginalWorkspace() {
     return who ? <SignedIn identity={who} google={host.google} /> : <Opening />;
   }
   if (isUpfund()) return <Session account={{ name: "Local check", email: null }} onSignOut={null} />;
-  return <Card title="Real workspace"><p role="status">Not connected. This opens at Upfund's own address, with Upfund's own accounts.</p><p>To look around with invented people and money, open the demo.</p><Link to="/trial" className="button button-primary">Open the demo</Link></Card>;
+  return <Card title="Real workspace"><p role="status">Not connected. This opens at Upfund's own address, with Upfund's own accounts.</p><p>To look around with invented people and money, open the demo.</p><a href="/demo/trial/" className="button button-primary">Open the demo</a><p><a href="/">Open original Upfund</a></p></Card>;
 }
 function SignedIn({ identity: who, google }: { identity: Identity; google: boolean }) {
   const state = useSyncExternalStore(who.subscribe, who.state, who.state);

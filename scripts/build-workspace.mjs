@@ -18,4 +18,9 @@ const result = spawnSync(process.execPath, [
   env: { ...process.env, UPFUND_SOURCE: root },
 });
 if (result.error) console.error(result.error.message);
-process.exit(result.status ?? 1);
+if (result.status !== 0) process.exit(result.status ?? 1);
+const demo = spawnSync(process.execPath, [vite, 'build', '--config', 'integration/demo-host/vite.config.ts'], {
+  cwd: workspace, stdio: 'inherit', env: { ...process.env, UPFUND_SOURCE: root },
+});
+if (demo.error) console.error(demo.error.message);
+process.exit(demo.status ?? 1);
