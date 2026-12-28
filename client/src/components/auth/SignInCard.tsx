@@ -30,15 +30,15 @@ export function SignInCard() {
   };
 
   return <section className="card auth-card" aria-labelledby="sign-in-title">
-    {showLaunch && <div className="entry-launch" aria-hidden="true"><strong>upfund</strong><span>Small Loans. Big Dreams</span></div>}
-    <p className="eyebrow">UPFUND ACCOUNT</p>
-    <h2 id="sign-in-title">Welcome back</h2>
-    <p className="note">Sign in to continue to your microfinance workspace.</p>
+    {showLaunch && <div className="entry-launch" aria-hidden="true"><img src="/upfund-mark.svg" alt="" /><span>Small Loans. Big Dreams</span></div>}
+    <img className="entry-card-logo" src="/upfund-logo.svg" alt="Upfund — Small Loans. Big Dreams" />
+    <h2 id="sign-in-title">Sign in to Upfund</h2>
     {error && <p className="form-error" role="alert">{error}</p>}
     <form className="portal-form" onSubmit={submit} noValidate>
       <label>Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" required disabled={busy} /></label>
       <label>Password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required disabled={busy} /></label>
       <button className="primary-button full-button" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
     </form>
+    <p className="note entry-help">Use the account Upfund gave you. An administrator can help if you cannot sign in.</p>
   </section>;
 }

@@ -47,6 +47,19 @@ h1 { margin: 0; font-size: clamp(2rem, 8vw, 3.5rem); line-height: 1.05; }
 .entry-form .eyebrow { color: #087b7a; }
 .entry-form .primary-button { background: #087f80; border-color: #087f80; }
 @media (max-width: 760px) { .entry-layout { min-height: auto; grid-template-columns: 1fr; gap: 1.5rem; padding: 2.5rem 0; } .entry-intro h1 { font-size: 2.6rem; } .entry-intro > p:last-child { margin-bottom: 0; } }
+.entry-screen { position: relative; display: grid; place-items: center; padding: 4.5rem 1rem; }
+.entry-header { position: absolute; top: 1rem; right: 1rem; margin: 0; }
+.entry-layout { display: block; min-height: 0; width: min(100%, 26rem); margin: 0; padding: 0; }
+.entry-form .auth-card { width: 100%; padding: 2rem; border-radius: .85rem; background: #f9f9f9; }
+.entry-card-logo { display: block; width: min(100%, 15rem); height: auto; margin: 0 auto 1.4rem; }
+.entry-form .auth-card h2 { font-size: 1.5rem; letter-spacing: -.035em; margin-bottom: 1rem; }
+.entry-form .portal-form label { color: #415766; font-size: .8rem; }
+.entry-form .portal-form input { background: #eef1f4; border-color: #bdcfd9; border-radius: .5rem; }
+.entry-form .entry-help { margin: 1rem 0 0; line-height: 1.55; }
+.entry-launch img { width: 6rem; height: 6rem; margin-bottom: 1rem; animation: entry-mark-in 1.2s ease both; }
+@keyframes entry-mark-in { from { opacity: 0; transform: translateY(8px) scale(.9); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (max-width: 480px) { .entry-form .auth-card { padding: 1.75rem 1.4rem; } }
+@media (prefers-reduced-motion: reduce) { .entry-launch img { animation: none; } }
 .auth-card h2 { margin: 0 0 .75rem; }
 .workflow-grid { width: min(100%, 56rem); display: grid; gap: 1rem; }
 .field-card, .receipt-card { background: #fff; border: 1px solid #d9e2ec; border-radius: 1rem; padding: 1rem; box-shadow: 0 10px 28px rgba(16, 42, 67, .06); }

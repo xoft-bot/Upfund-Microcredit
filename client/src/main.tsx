@@ -252,15 +252,9 @@ function App() {
     return (
       <main className="entry-screen">
         <header className="entry-header">
-          <div className="entry-brand"><img src="/upfund-mark.svg" alt="" /><strong>upfund</strong></div>
           {session ? <button className="text-button" type="button" onClick={() => void signOutFirebase()}>Sign out</button> : <a className="entry-demo-button" href="/demo/trial/">Demo</a>}
         </header>
         <div className="entry-layout">
-          <section className="entry-intro">
-            <p className="eyebrow">MICROFINANCE WORKSPACE</p>
-            <h1>Small Loans.<br />Big Dreams.</h1>
-            <p>Manage clients, lending and collections in one workspace.</p>
-          </section>
           <div className="entry-form">
           {authLoading ? <p className="empty-state" role="status">Loading authenticated workspace…</p>
             : !session ? <SignInCard />
