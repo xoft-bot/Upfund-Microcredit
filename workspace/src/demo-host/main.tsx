@@ -7,11 +7,12 @@ import { createHashHistory, createRouter, RouterProvider } from "@tanstack/react
 import { Launch } from "@/components/brand/logo";
 import { routeTree } from "@/routeTree.gen";
 import "@/styles.css";
+import { PwaInstallPrompt } from '../../../client/src/components/PwaInstallPrompt';
 
 // This page already has its own <html>; the server's one is not needed.
 delete (routeTree.options as { shellComponent?: unknown }).shellComponent;
 export function start(box: HTMLElement) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 15_000 } } });
   const router = createRouter({ routeTree, context: { queryClient }, history: createHashHistory(), scrollRestoration: true });
-  createRoot(box).render(<StrictMode><Launch /><QueryClientProvider client={queryClient}><RouterProvider router={router as never} /></QueryClientProvider></StrictMode>);
+  createRoot(box).render(<StrictMode><Launch /><QueryClientProvider client={queryClient}><RouterProvider router={router as never} /></QueryClientProvider><PwaInstallPrompt /></StrictMode>);
 }

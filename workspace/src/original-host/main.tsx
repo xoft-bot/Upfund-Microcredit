@@ -8,6 +8,7 @@ import { Launch } from "@/components/brand/logo";
 import { readOriginalSearch } from "@/components/workspace/original-parts";
 import { OriginalWorkspace } from "@/components/workspace/original-workspace";
 import "@/styles.css";
+import { PwaInstallPrompt } from '../../../client/src/components/PwaInstallPrompt';
 
 const Home = () => <Navigate to={"/upfund" as never} replace />;
 const root = createRootRoute({ component: Outlet, notFoundComponent: Home });
@@ -15,5 +16,5 @@ const workspace = createRoute({ getParentRoute: () => root, path: "/upfund", val
 // The address keeps its closing slash, so a reload finds the folder Upfund's Worker serves.
 const router = createRouter({ routeTree: root.addChildren([workspace]), trailingSlash: "always", scrollRestoration: true });
 export function start(box: HTMLElement) {
-  createRoot(box).render(<StrictMode><Launch /><QueryClientProvider client={new QueryClient()}><RouterProvider router={router as never} /></QueryClientProvider></StrictMode>);
+  createRoot(box).render(<StrictMode><Launch /><QueryClientProvider client={new QueryClient()}><RouterProvider router={router as never} /></QueryClientProvider><PwaInstallPrompt /></StrictMode>);
 }

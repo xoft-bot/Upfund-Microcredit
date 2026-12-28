@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import './pwa-install.css';
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
 let pendingInstall: InstallEvent | null = null;

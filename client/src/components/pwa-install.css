@@ -1,0 +1,6 @@
+.pwa-install { position: fixed; z-index: 900; bottom: max(1rem, env(safe-area-inset-bottom)); right: 1rem; width: min(24rem, calc(100vw - 2rem)); background: #fff; color: #102a43; border: 1px solid #c6d8df; border-radius: 1rem; padding: 1rem; box-shadow: 0 12px 36px #071d2b40; font-family: Inter, system-ui, sans-serif; }
+.pwa-install p { margin: .35rem 0; line-height: 1.45; font-size: .9rem; }
+.pwa-install-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.pwa-install-actions button { min-height: 2.75rem; padding: .5rem .9rem; border-radius: .6rem; cursor: pointer; font-weight: 700; }
+.pwa-install-actions .primary-button { background: #087f80; color: #fff; border: 1px solid #087f80; }
+.pwa-install-actions .text-button { background: transparent; color: #174858; border: 0; }
