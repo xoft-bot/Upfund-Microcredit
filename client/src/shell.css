@@ -268,3 +268,6 @@
 .ql-table tbody tr:hover { background: #f2fbfa; }
 .ql-open a { color: var(--up-teal); }
 .pill { border: 1px solid rgba(16,42,67,.08); }
+
+/* Shown for a moment before the sign-in screen opens. */
+.entry-opening { min-height: 100vh; display: grid; place-items: center; background: #071d2b; color: #afc2d1; font-size: 14px; }

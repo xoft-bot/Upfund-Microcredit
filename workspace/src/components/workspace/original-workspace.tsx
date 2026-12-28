@@ -69,15 +69,15 @@ export function OriginalWorkspace() {
   if (host.status === "invalid") return <Card title="Upfund cannot open here"><p role="alert">{host.problem}</p><p>Nothing was loaded.</p></Card>;
   if (host.status === "ready") {
     if (failed) return <Card title="Sign-in did not load"><p role="alert">Check your connection, then try again.</p><button type="button" className="button button-primary" onClick={() => window.location.reload()}>Try again</button></Card>;
-    return who ? <SignedIn identity={who} google={host.google} /> : <Opening />;
+    return who ? <SignedIn identity={who} google={host.google} demoUrl={host.demoUrl} /> : <Opening />;
   }
   if (isUpfund()) return <Session account={{ name: "Local check", email: null }} onSignOut={null} />;
   return <Card title="Real workspace"><p role="status">Not connected. This opens at Upfund's own address, with Upfund's own accounts.</p><p>To look around with invented people and money, open the demo.</p><Link to="/trial" className="button button-primary">Open the demo</Link></Card>;
 }
-function SignedIn({ identity: who, google }: { identity: Identity; google: boolean }) {
+function SignedIn({ identity: who, google, demoUrl }: { identity: Identity; google: boolean; demoUrl: string | null }) {
   const state = useSyncExternalStore(who.subscribe, who.state, who.state);
   if (state.status === "loading") return <Opening />;
-  if (state.status === "signed-out") return <OriginalSignIn identity={who} google={google} notice={state.notice} />;
+  if (state.status === "signed-out") return <OriginalSignIn identity={who} google={google} demoUrl={demoUrl} notice={state.notice} />;
   const { user } = state;
   // A new person gets a new tree: no open form, receipt or typed text carries over.
   return <Session key={state.epoch} account={{ name: user.name ?? user.email ?? "Upfund staff", email: user.email }} onSignOut={() => void who.signOut()} />;

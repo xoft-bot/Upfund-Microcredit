@@ -344,6 +344,56 @@ body { min-width: 320px; }
 .auth-switch { align-self: center; background: none; border: 0; cursor: pointer; }
 .auth-card .modal-form { padding: 0; }
 
+/* Real staff sign-in: a full desktop split instead of a narrow floating card. */
+.staff-signin { grid-template-columns: minmax(360px, .9fr) minmax(500px, 1.1fr); place-items: stretch; min-height: 100dvh; padding: 0; background: hsl(var(--background)); }
+.staff-signin-brand { display: flex; flex-direction: column; justify-content: center; gap: 44px; padding: clamp(40px, 6vw, 88px); background: var(--brand-navy); color: #fff; }
+.staff-signin-logo { width: min(290px, 100%); margin: 0; }
+.staff-signin-intro { max-width: 400px; }
+.staff-signin-kicker { color: #5FF0E4; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.staff-signin-intro h2 { margin: 12px 0; font-weight: 700; font-size: clamp(28px, 3vw, 42px); line-height: 1.12; letter-spacing: -.035em; }
+.staff-signin-intro p { max-width: 36ch; margin: 0; color: #C5D4DF; font-size: 15px; line-height: 1.7; }
+.staff-signin-access { margin: 0; padding-top: 20px; border-top: 1px solid #314B62; color: #AFC2D1; font-size: 12px; line-height: 1.6; }
+.staff-signin-main { position: relative; }
+.staff-signin-demo { position: absolute; top: 24px; right: 28px; }
+.staff-signin-demo a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border: 1px solid hsl(var(--border)); border-radius: 8px; color: hsl(var(--primary)); font-size: 14px; font-weight: 700; text-decoration: none; }
+.staff-signin-demo a:hover { border-color: currentColor; }
+.staff-signin-main { display: grid; place-items: center; padding: 48px clamp(28px, 6vw, 88px); background: hsl(var(--card)); }
+.staff-signin-form { display: flex; flex-direction: column; gap: 20px; width: min(100%, 440px); }
+.staff-signin-heading { display: grid; gap: 10px; }
+.staff-signin-heading .display-title { margin: 0; font-size: 32px; }
+.staff-signin-heading p { margin: 0; color: hsl(var(--muted-foreground)); font-size: 14px; line-height: 1.6; }
+.staff-signin-form .state-panel { margin: 0; }
+.staff-signin-form .modal-form { gap: 18px; padding: 0; }
+.staff-signin-form .modal-form input { height: 44px; background: hsl(var(--background)); font-size: 14px; }
+.staff-signin-form .auth-google, .staff-signin-form .button-primary { width: 100%; min-height: 44px; border-radius: 8px; }
+.staff-signin-help { margin: 0; padding-top: 18px; border-top: 1px solid hsl(var(--border)); color: hsl(var(--muted-foreground)); font-size: 12px; line-height: 1.6; }
+@media (max-width: 800px) {
+  .staff-signin { display: flex; flex-direction: column; min-height: 100dvh; }
+  .staff-signin { position: relative; }
+  .staff-signin-main { position: static; }
+  .staff-signin-demo { top: 16px; right: 16px; }
+  .staff-signin-demo a { border-color: #44637C; color: #fff; }
+  .staff-signin-brand { flex: none; gap: 22px; padding: 28px 24px; }
+  .staff-signin-logo { width: 200px; margin: 0 auto; }
+  .staff-signin-intro { max-width: none; text-align: center; }
+  .staff-signin-intro h2 { margin: 8px 0; font-size: 22px; }
+  .staff-signin-intro p { max-width: 44ch; margin: 0 auto; font-size: 13px; }
+  .staff-signin-access { display: none; }
+  .staff-signin-main { display: block; flex: 1; padding: 28px 24px 40px; }
+  .staff-signin-form { margin: 0 auto; }
+  .staff-signin-heading .display-title { font-size: 26px; }
+}
+@media (max-width: 560px) {
+  .staff-signin-brand { padding: 20px 18px; }
+  .staff-signin-logo { width: 160px; }
+  .staff-signin-intro { display: none; }
+}
+@media (max-width: 420px) {
+  .staff-signin-brand { padding: 24px 18px; }
+  .staff-signin-logo { width: 180px; }
+  .staff-signin-main { padding: 24px 18px 32px; }
+}
+
 /* ===== Modern refresh: solid signal colours, one sans font, bigger figures ===== */
 body { font-family: var(--app-font-sans); font-feature-settings: "cv11", "ss01"; background: hsl(var(--background)); }
 .font-data, .data-table td.font-data { font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: -.01em; }

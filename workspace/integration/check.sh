@@ -7,7 +7,7 @@ here="$(cd "$(dirname "$0")" && pwd)"; project="$(dirname "$here")"; out="${1:-/
 if [ -z "${UPFUND_SOURCE:-}" ] && [ -f "$project/../cloudflare/worker.ts" ]; then UPFUND_SOURCE="$(cd "$project/.." && pwd)"; fi
 : "${UPFUND_SOURCE:?Set UPFUND_SOURCE to your checkout of the original repository.}"; export UPFUND_SOURCE
 export UPFUND_EMBEDDED_IMAGE="$out/empty.tar"
-all="rules types build demo checklist safety original backend identity"; only=" ${ONLY:-$all} "; failed=0; summary="$out/summary.txt"; : > "$summary"
+all="rules types launch build demo checklist safety original backend identity"; only=" ${ONLY:-$all} "; failed=0; summary="$out/summary.txt"; : > "$summary"
 background=(); stop() { for p in "${background[@]:-}"; do [ -n "$p" ] && kill -- "-$p" 2>/dev/null; done; background=(); }
 trap stop EXIT
 note() { echo "$1" | tee -a "$summary"; }
@@ -19,6 +19,9 @@ cd "$project"
 
 check rules bunx vitest run --maxWorkers=2
 check types bunx tsc --noEmit
+# The real release, opened at Upfund's address with invented replies. Before "build": both write to client/dist.
+launch() { (cd "$UPFUND_SOURCE" && npm run build:cloudflare:production) && python3 -u src/test/e2e/launch.py "$UPFUND_SOURCE/client/dist" "$out/launch"; }
+if [ -f "$UPFUND_SOURCE/scripts/release-env.mjs" ]; then check launch launch; else note "NOT RUN  launch (this original has no release settings yet)"; fi
 builds() (
   (cd "$UPFUND_SOURCE" && VITE_FIREBASE_MODE=mock node node_modules/vite/bin/vite.js build --config client/vite.config.ts) &&
   bunx vite build --config integration/original-host/vite.config.ts --mode local-check
@@ -35,7 +38,7 @@ check safety python3 -u src/test/e2e/upfund_safety.py "$out/safety"
 stop
 
 if wanted original || wanted backend || wanted identity; then env -u UPFUND_EMBEDDED_IMAGE node integration/local-original/image.mjs "$UPFUND_EMBEDDED_IMAGE" | tee -a "$summary"; fi
-# At c879be5 one of these 281 fails without this folder too: days overdue in collector-reporting.integration.test.ts.
+# On a machine set to UTC one of these fails: days overdue in collector-reporting.integration.test.ts (see workspace/README.md).
 original_tests() (cd "$UPFUND_SOURCE" && node node_modules/vitest/vitest.mjs run --config "$here/local-original/vitest.original.config.mjs")
 check original original_tests
 emulator() { cd "$UPFUND_SOURCE" && exec node node_modules/firebase-tools/lib/bin/firebase.js emulators:start --config "$FIREBASE_CHECK_CONFIG" --only auth --project demo-upfund; }; export -f emulator; export FIREBASE_CHECK_CONFIG="$here/local-original/firebase.json"

@@ -23,12 +23,16 @@ describe("where the real workspace may open", () => {
     ["plain http", { ...release, VITE_UPFUND_APP_ORIGINS: "http://upfund.example" }, at("http://upfund.example")],
     ["an API that is not listed", { ...release, VITE_API_BASE_URL: "https://api.elsewhere.test" }, here],
     ["an API with a path", { ...release, VITE_API_BASE_URL: "https://upfund.example/api" }, here],
-    ["missing sign-in settings", { ...release, VITE_FIREBASE_APP_ID: "" }, here],
+    ["missing sign-in settings", { ...release, VITE_FIREBASE_API_KEY: "" }, here],
     ["the emulator on a published page", { ...release, VITE_FIREBASE_AUTH_EMULATOR_URL: "http://127.0.0.1:9099" }, here],
     ["the live sign-in project on this machine", { ...local, VITE_FIREBASE_PROJECT_ID: "example-live" }, machine],
     ["a live API from this machine", { ...local, VITE_API_BASE_URL: "https://upfund.example" }, machine],
     ["this machine without the emulator", { ...local, VITE_FIREBASE_AUTH_EMULATOR_URL: "" }, machine],
   ])("refuses %s", (_name, env, page) => expect(resolveHost(env, page).status).toBe("invalid"));
+  it("offers the demo only at a path on this same site", () => {
+    expect(resolveHost({ ...release, VITE_UPFUND_DEMO_PATH: "/demo/" }, here)).toMatchObject({ demoUrl: "/demo/" });
+    expect(resolveHost({ ...release, VITE_UPFUND_DEMO_PATH: "//elsewhere.example" }, here)).toMatchObject({ demoUrl: null });
+  });
   it("allows this machine with the emulator and a demo project", () => expect(resolveHost(local, machine).status).toBe("ready"));
   it("a verified connection still cannot be pointed elsewhere", () => expect(() => connectionUrl({ baseUrl: "https://other.example/", trustedOrigin: "https://upfund.example", getToken: async () => null })).toThrow());
 });

@@ -19,6 +19,8 @@ type Option = string | readonly [value: string, label: string];
 interface FormField {
   key: string; label: string; max?: number; optional?: boolean; hint?: string;
   type?: "amount" | "number" | "area" | "date" | "phone" | "check" | "client" | "loan" | "product" | "staff" | "unassigned" | "csv" | "schedule" | "payments";
+  /** Shown, and then required, only while this holds. */
+  when?: (fields: Record<string, string>) => boolean;
   options?: readonly Option[] | ((me: Me, initial: Record<string, string>) => readonly Option[]);
 }
 interface FormRule { title: string; confirm?: string; fields: FormField[]; permission?: string; roles?: string[]; money?: boolean; note?: string }
@@ -32,7 +34,7 @@ const accountFields: FormField[] = [
   { key: "normalSide", label: "Normal side", options: ["debit", "credit"] },
 ];
 /** Which status a loan may move to next. Copied from the original's own table (server/src/services/state-machines.ts); the original checks it again. */
-export const nextLoanStatus: Record<string, readonly string[]> = { disbursed: ["active"], active: ["overdue", "completed"], overdue: ["active", "defaulted", "completed"], defaulted: ["written_off", "active"], written_off: ["completed"] };
+export const nextLoanStatus: Record<string, readonly string[]> = { disbursed: ["active", "overdue"], active: ["overdue", "completed"], overdue: ["active", "defaulted", "completed"], defaulted: ["written_off", "active"], written_off: ["completed"] };
 export const payable = new Set(["disbursed", "active", "overdue", "defaulted"]);
 
 export const originalForms: Record<OriginalAction, FormRule> = {
@@ -67,7 +69,7 @@ export const originalForms: Record<OriginalAction, FormRule> = {
   postBatch: { title: "New batch", confirm: "Submit batch", roles: ["admin", "manager"], money: true, note: "If the three amounts agree, Upfund posts the batch at once. If not, another manager must review it.", fields: [{ key: "paymentIds", label: "Payments", type: "payments" }, { key: "expectedAmount", label: "Expected (UGX)", type: "amount" }, { key: "submittedAmount", label: "Handed in (UGX)", type: "amount" }, { key: "batchReference", label: "Batch reference", max: 128 }, { key: "policyVersion", label: "Allocation policy", max: 64, hint: "The version set up in Upfund for this branch." }] },
   decideBatch: { title: "Review batch", confirm: "Save decision", roles: ["admin", "manager"], money: true, note: "Approving posts the batch with its difference.", fields: [{ key: "decision", label: "Decision", options: decide }, { key: "decisionReason", label: "Reason", max: 500 }, { key: "policyVersion", label: "Allocation policy", max: 64 }] },
   saveProductTerms: { title: "Edit terms", confirm: "Save", roles: ["admin"], note: "New terms apply to loans paid out from now on.", fields: [{ key: "annualRatePercent", label: "Yearly rate (%)", type: "number" }, { key: "installments", label: "Instalments", type: "number" }, { key: "repaymentCycle", label: "Paid", options: [["monthly", "Every month"], ["biweekly", "Every two weeks"]] }, { key: "gracePeriodDays", label: "Grace days", type: "number" }] },
-  transitionLoan: { title: "Change status", permission: "loans.transition", roles: ["admin", "manager"], note: "A write-off posts the outstanding principal to the selected accounting account. Completion requires all instalments to be paid.", fields: [{ key: "status", label: "New status", options: (_me, initial) => nextLoanStatus[initial["current"] ?? ""] ?? [] }, { key: "reason", label: "Reason", max: 500 }, { key: "writeOffAccountCode", label: "Approved loss or allowance account code", optional: true, max: 64 }] },
+  transitionLoan: { title: "Change status", permission: "loans.transition", roles: ["admin", "manager"], note: "A write-off posts the outstanding principal to the selected accounting account. Completion requires all instalments to be paid.", fields: [{ key: "status", label: "New status", options: (_me, initial) => nextLoanStatus[initial["current"] ?? ""] ?? [] }, { key: "reason", label: "Reason", max: 500 }, { key: "writeOffAccountCode", label: "Approved loss or allowance account code", max: 64, when: (f) => f["status"] === "written_off", hint: "From Accounting, for example credit.loss.writeoff. Ask your accountant which one." }] },
 };
 export function originalAllowed(action: OriginalAction, roles: string[], permissions: string[]) {
   const rule = originalForms[action];
@@ -257,7 +259,7 @@ export function OriginalForm({ action, me, initial, onClose, onDone }: { action:
         {spec.note && <p className="field-hint">{spec.note}</p>}
         {/* After a lost reply, only the very same request may be sent again. */}
         <fieldset disabled={mutation.isPending || uncertain} className="modal-form plain-fieldset">
-          {shown.map((f) => {
+          {shown.filter((f) => !f.when || f.when(fields)).map((f) => {
             const options = listOf(f, me, initial), value = fields[f.key] ?? "", common = { required: !f.optional, maxLength: f.max ?? 160 };
             return (
               <div key={f.key}>

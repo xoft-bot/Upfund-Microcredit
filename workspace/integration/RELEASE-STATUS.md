@@ -2,8 +2,9 @@
 
 The root `build:cloudflare:production` command builds the original client first,
 then writes the redesigned workspace to `client/dist/upfund/`. The original
-application remains at `/`. The demo remains a separate Lovable workspace;
-its development entry is `/trial` and its data is synthetic.
+application remains at `/` for people already signed in; anyone else is sent to
+the one sign-in screen at `/upfund/`. The demo is a third build at `/demo/`, with
+invented data only.
 
 Install the workspace's locked dependencies before building. CI installs them
 in its workspace dependency step. For a local build, run
@@ -23,9 +24,9 @@ from `workspace/`.
 - The local run used Node 26.13.0. The original project declares Node 20–21;
   repeat the release build on the supported runtime before publishing.
 
-The build was performed without release environment values. A successful
-bundle alone does not establish that the deployed workspace can open.
-The release configuration described in the README is still needed.
+The build takes its public sign-in settings from `wrangler.jsonc`
+(`scripts/release-env.mjs`), so nothing has to be filled in by hand. Google
+sign-in still needs the live address allowed in Firebase; see the README.
 
 ## Outstanding
 
