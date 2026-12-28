@@ -13,6 +13,7 @@ import { telemetry } from './services/telemetry.js';
 import type { FieldCollectionRecord, QueueMetrics, QueueSnapshot } from './types/field-ops.js';
 import { CollectorReportingDashboard } from './components/portals/CollectorReportingDashboard.js';
 import { SignInCard } from './components/auth/SignInCard.js';
+import { PwaInstallPrompt } from './components/PwaInstallPrompt.js';
 import { AppRoutes } from './routes.js';
 import type { VarianceBatch } from './components/field/ManagerVarianceDashboard.js';
 
@@ -332,4 +333,4 @@ function App() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>);
+createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><App /><PwaInstallPrompt /></ErrorBoundary></StrictMode>);
