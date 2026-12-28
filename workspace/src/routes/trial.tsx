@@ -16,6 +16,8 @@ export const Route = createFileRoute("/trial")({
   component: TrialPage,
 });
 
+/** On Upfund's own address the demo sits beside the staff sign-in. */
+const staffSignIn = import.meta.env["VITE_UPFUND_SIGN_IN_PATH"] as string | undefined;
 const people = [
   { id: "st-admin", name: "Miriam Atwine", role: "Administrator · all branches" },
   { id: "st-manager", name: "Paul Wasswa", role: "Branch manager · Kampala Central" },
@@ -39,7 +41,7 @@ function TrialPage() {
       {hydrated && !trialAllowed() ? <><p>The demo is switched off here.</p>{demoSignIn && <Link to="/auth" className="button button-primary">Go to sign in</Link>}</> : <>
         <p>Every person and amount is invented. No account is needed and no Upfund record can be seen or changed.</p>
         <ul className="simple-list person-list">{people.map((p) => <li key={p.id}><button type="button" className="row" disabled={!hydrated || opening !== null} onClick={() => void enter(p.id)} data-testid={`enter-${p.id}`}><span className="avatar">{initials(p.name)}</span><span><strong>{p.name}</strong><small>{p.role}</small></span><b>{opening === p.id ? "Opening…" : "Open"}</b></button></li>)}</ul>
-        {demoSignIn && <Link to="/auth" className="text-link auth-switch">Sign in with a demo account</Link>}</>}
+        {demoSignIn && <Link to="/auth" className="text-link auth-switch">Sign in with a demo account</Link>}{staffSignIn && <a href={staffSignIn} className="text-link auth-switch">Back to staff sign-in</a>}</>}
     </div></div>
   );
 }

@@ -23,6 +23,8 @@ const LazyAccountantReconciliationView = lazy(async () => { const module = await
 const LazyAssignmentManager = lazy(async () => { const module = await import('./components/field/AssignmentManager.js'); return { default: module.AssignmentManager }; });
 const LazyReceiptPreview = lazy(async () => { const module = await import('./components/field/ReceiptPreview.js'); return { default: module.ReceiptPreview }; });
 const emptyMetrics: QueueMetrics = { queued: 0, syncing: 0, rejected: 0, conflict: 0, stale: 0 };
+// Set only by the Cloudflare release: the page with Upfund's one sign-in screen. It shares this app's session.
+const workspacePath = import.meta.env.VITE_UPFUND_WORKSPACE_PATH ?? '';
 const COLLECTION_QUEUE_ROLES = ['admin', 'manager', 'officer', 'collector'];
 
 // Module-level so its identity is stable for effects in the shell (search, counts).
@@ -134,6 +136,8 @@ function App() {
   }, [queue]);
 
   useEffect(() => subscribeToFirebaseAuth((nextSession) => { setSession(nextSession); setAuthLoading(false); }), []);
+
+  useEffect(() => { if (workspacePath && !authLoading && !session) window.location.replace(workspacePath); }, [authLoading, session]);
 
   useEffect(() => {
     let active = true;
@@ -248,6 +252,7 @@ function App() {
   };
 
   // Before sign-in (and while identity loads) keep the original header, without the shell.
+  if (workspacePath && !session) return <main className="entry-opening" role="status">Opening Upfund…</main>;
   if (!identity) {
     return (
       <main className="shell">

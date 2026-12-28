@@ -40,7 +40,7 @@ export interface FirebaseWebConfig { apiKey: string; authDomain: string; project
 export type HostConfig =
   | { status: "off" }
   | { status: "invalid"; problem: string }
-  | { status: "ready"; apiOrigin: string; firebase: FirebaseWebConfig; emulator: string | null; google: boolean; classicUrl: string | null };
+  | { status: "ready"; apiOrigin: string; firebase: FirebaseWebConfig; emulator: string | null; google: boolean; classicUrl: string | null; demoUrl: string | null };
 type Env = Record<string, unknown>;
 const read = (env: Env, name: string) => { const v = env[name]; return typeof v === "string" ? v.trim() : ""; };
 
@@ -60,25 +60,27 @@ export function resolveHost(env: Env, page: { origin: string; hostname: string; 
     apiKey: read(env, "VITE_FIREBASE_API_KEY"), authDomain: read(env, "VITE_FIREBASE_AUTH_DOMAIN"), projectId: read(env, "VITE_FIREBASE_PROJECT_ID"),
     storageBucket: read(env, "VITE_FIREBASE_STORAGE_BUCKET"), messagingSenderId: read(env, "VITE_FIREBASE_MESSAGING_SENDER_ID"), appId: read(env, "VITE_FIREBASE_APP_ID"),
   };
-  const absent = Object.entries(firebase).filter(([, v]) => !v).map(([k]) => k);
+  // Signing in uses these three; the other values are for Firebase products Upfund does not use here.
+  const absent = (["apiKey", "authDomain", "projectId"] as const).filter((k) => !firebase[k]);
   if (absent.length) return invalid(`Upfund sign-in is not configured in this build (missing ${absent.join(", ")}).`);
   const api = read(env, "VITE_API_BASE_URL").replace(/\/+$/, "") || page.origin, apiOrigin = exactOrigin(api);
   if (!apiOrigin) return invalid("The Upfund API address must be an exact origin, without a path or wildcard.");
   const emulator = read(env, "VITE_FIREBASE_AUTH_EMULATOR_URL") || null, demoProject = firebase.projectId.startsWith("demo-");
   const google = read(env, "VITE_UPFUND_GOOGLE_SIGN_IN") !== "false";
-  const classic = read(env, "VITE_UPFUND_CLASSIC_PATH"), classicUrl = classic.startsWith("/") && !classic.startsWith("//") ? classic : null;
+  const path = (name: string) => { const v = read(env, name); return v.startsWith("/") && !v.startsWith("//") ? v : null; };
+  const classicUrl = path("VITE_UPFUND_CLASSIC_PATH"), demoUrl = path("VITE_UPFUND_DEMO_PATH");
 
   if (loopback.has(page.hostname)) {
     try { localApiUrl(`${apiOrigin}/`); if (!emulator) throw new Error(); localApiUrl(`${emulator.replace(/\/+$/, "")}/`); } catch { return invalid("A page on this machine may only use a local Upfund API and the local sign-in emulator."); }
     if (!demoProject) return invalid("A page on this machine may only use a demo- sign-in project, never the live one.");
-    return { status: "ready", apiOrigin, firebase, emulator: emulator.replace(/\/+$/, ""), google, classicUrl };
+    return { status: "ready", apiOrigin, firebase, emulator: emulator.replace(/\/+$/, ""), google, classicUrl, demoUrl };
   }
   if (emulator || demoProject) return invalid("The sign-in emulator may only be used on this machine.");
   if (page.protocol !== "https:" || !apiOrigin.startsWith("https://")) return invalid("Upfund may only be opened over https.");
   const allowed = read(env, "VITE_UPFUND_APP_ORIGINS").split(",").map((v) => exactOrigin(v.trim())).filter((v) => v !== null);
   if (!allowed.includes(page.origin)) return invalid("This address is not on the list of places Upfund may be opened from.");
   if (apiOrigin !== page.origin && !allowed.includes(apiOrigin)) return invalid("The Upfund API address is not on the configured list.");
-  return { status: "ready", apiOrigin, firebase, emulator: null, google, classicUrl };
+  return { status: "ready", apiOrigin, firebase, emulator: null, google, classicUrl, demoUrl };
 }
 let host: HostConfig | undefined;
 export function hostConfig(): HostConfig {

@@ -17,7 +17,7 @@ const config: FirebaseClientConfig = {
 };
 
 export function getFirebaseClientMode(): FirebaseClientMode { return import.meta.env.VITE_FIREBASE_MODE === 'mock' ? 'mock' : 'live'; }
-export function isFirebaseClientConfigured(): boolean { return getFirebaseClientMode() === 'live' && Object.values(config).every(Boolean); }
+export function isFirebaseClientConfigured(): boolean { return getFirebaseClientMode() === 'live' && Boolean(config.apiKey && config.authDomain && config.projectId); }
 export function getFirebaseClient(): FirebaseApp | null { if (!isFirebaseClientConfigured()) return null; return getApps().length ? getApp() : initializeApp(config); }
 export function getFirebaseClientConfig(): Readonly<FirebaseClientConfig> { return config; }
 

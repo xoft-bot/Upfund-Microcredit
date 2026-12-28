@@ -1,6 +1,6 @@
 # The redesigned Upfund workspace
 
-New staff screens on Upfund's own Worker, API, database, business rules and accounts. The root build now also builds this workspace after the original client. No migration, Worker, API or original-client file is changed.
+New staff screens on Upfund's own Worker, API, database, business rules and accounts. The root build now also builds this workspace after the original client. Someone who is not signed in at `/` is sent here, so Upfund has one sign-in screen.
 
 - Written against `c879be5b7c4bf8f065239140746281863d02b478`
 - Screens → addresses: [API-MAPPING.md](integration/API-MAPPING.md) · Rules to know before launch: [FINANCIAL-DIFFERENCES.md](integration/FINANCIAL-DIFFERENCES.md) · Optional additions: [BACKEND-REQUIREMENTS.md](integration/BACKEND-REQUIREMENTS.md)
@@ -19,7 +19,7 @@ The workspace is built as plain files into `client/dist/upfund/` of this reposit
 | Build for the original Worker | `integration/original-host/` |
 | Original backend on your machine | `integration/local-original/` |
 
-The build replaces the demo and Lovable Cloud code with a module that refuses, and fails if any of it gets in.
+The build replaces the demo and Lovable Cloud code with a module that refuses, and fails if any of it gets in. The demo is a second build, `integration/demo-host/`, served at `/demo/`.
 
 ## Run it on your machine
 Use Node 20.19+ or 22.12+, bun, and the original with its packages installed. The local test database lives in memory. Commands start in `workspace/`.
@@ -40,13 +40,13 @@ ROTATE_ADDRESS=1 integration/local-original/run.sh          # http://127.0.0.1:3
 ```
 Sign in as `local-admin`, `local-manager`, `local-officer`, `local-collector`, `local-accountant` … `@example.test`, password `local-check-only`. Each start is empty again.
 
-**The demo** is separate and uses no backend: `bun run dev`, then http://localhost:8080/trial. Every record is invented and stays in the browser tab. It is never part of the Upfund build.
+**The demo** is separate and uses no backend: `bun run dev`, then http://localhost:8080/trial. Every record is invented and stays in the browser tab. It is never part of the `/upfund/` build.
 
 **Checks**, all of them, with the servers above stopped (needs Python 3 with Playwright and Chromium):
 ```sh
 integration/check.sh /tmp/upfund-check        # writes summary.txt, one log per check, and pictures
 ```
-Expected at `c879be5`: every line `PASS` except `original`, where 280 of 281 pass. The one failure (days overdue in the collector report) is the original's own and happens without this work. `identity` needs internet access for Google's sign-in script, though accounts stay in the local emulator; everything else also passes with no network at all.
+Expected: every line `PASS` except `original` on a machine set to UTC, where one of the original's tests fails: `collector-reporting.integration.test.ts` expects 4 days overdue, the answer a machine set to Kampala time gives. 3 is right (10 days late less 7 days' grace); see `dayString` in `collector-reporting.ts`. `identity` needs internet access for Google's sign-in script, though accounts stay in the local emulator; everything else also passes with no network at all.
 
 Not covered: two people acting on one record at the same moment (the in-memory database has one connection), the live project, and real phones.
 
@@ -55,12 +55,12 @@ Not covered: two people acting on one record at the same moment (the in-memory d
 
 ## Release (not done; needs separate approval)
 Before:
-1. Fill in `integration/original-host/.env.release` from `env.release.example`: the six public Firebase web values the original client already uses, and the exact `https://` address. A missing or different address keeps the workspace shut.
-2. In the original's Firebase project: turn on the Google provider, and add the address under authorised domains. Until then set `VITE_UPFUND_GOOGLE_SIGN_IN=false`. The original's source has email sign-in only. Keep "one account per email address" on, so Google opens the person's existing account. Try it with one staff account first: Firebase can drop the password of an account whose email was never verified when Google is first used with it.
-3. Confirm the live database is at migration 032, has an allocation policy and four capital pools per branch, and has a restorable backup. This workspace needs no migration.
+1. The sign-in settings and address come from `wrangler.jsonc` and `scripts/release-env.mjs`; nothing needs filling in. A different address goes in `VITE_UPFUND_APP_ORIGINS`. The build stops if the pages and the Worker would use different Firebase projects.
+2. In the original's Firebase project: the Google provider is on, but `upfund.microcredit.workers.dev` is not under Authentication → Settings → Authorised domains (checked 28 December 2026). Add it. Until then set `VITE_UPFUND_GOOGLE_SIGN_IN=false`. The original's source has email sign-in only. Keep "one account per email address" on, so Google opens the person's existing account. Try it with one staff account first: Firebase can drop the password of an account whose email was never verified when Google is first used with it.
+3. Confirm the live database is at migration 033, has an allocation policy and four capital pools per branch, and has a restorable backup.
 4. Settle the points marked in bold in FINANCIAL-DIFFERENCES.md.
 
-Build and rehearse from the repository root at the approved commit. Install the workspace dependencies first. The root production build now builds both frontends in order.
+Build and rehearse from the repository root at the approved commit. Install the workspace dependencies first. The root production build makes the original app, the workspace and the demo, in that order.
 ```sh
 npx pnpm@10.26.1 run build:cloudflare:production
 npx wrangler@4 deploy --dry-run       # packages everything, sends nothing
@@ -69,4 +69,4 @@ Order matters: the original's build empties `client/dist` first. Deploying is th
 
 After: sign in once per role; compare Overview, one loan and the ledger with the original app side by side; take and reverse no real payment as a test.
 
-Undo: build and deploy the original without the second build. `/upfund/` disappears; no record needs undoing.
+Undo: roll the Worker back to its previous version. No record needs undoing.
