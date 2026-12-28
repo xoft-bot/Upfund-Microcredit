@@ -254,9 +254,9 @@ function App() {
         <header className="app-header">
           <div className="header-topline">
             <div>
-              <p className="eyebrow">UPFUND MICROCREDIT · FIELD OPERATIONS</p>
+              <p className="eyebrow">UPFUND MICROCREDIT · WORKSPACE</p>
               <h1>Upfund Microcredit</h1>
-              <p className="lede">Offline-ready collections with server-authoritative posting.</p>
+              <p className="lede">Choose your real workspace or explore with demo records.</p>
             </div>
             {session && <button className="text-button sign-out-button" type="button" onClick={() => void signOutFirebase()}>Sign out</button>}
           </div>

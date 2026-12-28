@@ -5,4 +5,4 @@ import { routeTree } from '../../src/routeTree.gen';
 import '../../src/styles.css';
 
 const router = createRouter({ routeTree, basepath: '/demo', context: { queryClient: new QueryClient({ defaultOptions: { queries: { staleTime: 15000 } } }) }, trailingSlash: 'always', scrollRestoration: true });
-createRoot(document.getElementById('root')!).render(<><div className="demo-entry-bar"><strong>Upfund Demo · Invented records</strong><a href="/upfund/">Real workspace</a><a href="/">Original Upfund</a></div><RouterProvider router={router as never} /></>);
+createRoot(document.getElementById('root')!).render(<><div className="demo-entry-bar"><strong>Upfund Demo · Invented records</strong><a href="/">Real workspace</a></div><RouterProvider router={router as never} /></>);

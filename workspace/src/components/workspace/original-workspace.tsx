@@ -66,6 +66,7 @@ export function OriginalWorkspace() {
   const host = hostConfig(), client = useQueryClient();
   const [who, setWho] = useState<Identity | null>(null), [failed, setFailed] = useState(false);
   useEffect(() => { let here = true; openIdentity(client)?.then((i) => { if (here) setWho(i); }, () => { identity = undefined; if (here) setFailed(true); }); return () => { here = false; }; }, [client]);
+  useEffect(() => { if (host.status === 'off' && !isUpfund()) window.location.replace('/'); }, [host.status]);
   if (host.status === "invalid") return <Card title="Upfund cannot open here"><p role="alert">{host.problem}</p><p>Nothing was loaded.</p></Card>;
   if (host.status === "ready") {
     if (failed) return <Card title="Sign-in did not load"><p role="alert">Check your connection, then try again.</p><button type="button" className="button button-primary" onClick={() => window.location.reload()}>Try again</button></Card>;

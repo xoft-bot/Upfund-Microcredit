@@ -2,6 +2,13 @@ import { FormEvent, useState } from 'react';
 import { signInWithPassword } from '../../services/firebase.js';
 
 export function SignInCard() {
+  const [showLaunch] = useState(() => {
+    try {
+      if (sessionStorage.getItem('upfund-entry-launched')) return false;
+      sessionStorage.setItem('upfund-entry-launched', '1');
+      return true;
+    } catch { return false; }
+  });
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -23,8 +30,13 @@ export function SignInCard() {
   };
 
   return <section className="card auth-card" aria-labelledby="sign-in-title">
+    {showLaunch && <div className="entry-launch" aria-hidden="true"><strong>upfund</strong><span>Small Loans. Big Dreams</span></div>}
+    <nav aria-label="Workspace selection" className="workspace-entry-switch">
+      <span aria-current="page">Real workspace</span>
+      <a href="/demo/trial/">Demo workspace</a>
+    </nav>
     <p className="eyebrow">Authorized access</p>
-    <h2 id="sign-in-title">Sign in to field operations</h2>
+    <h2 id="sign-in-title">Sign in to Upfund</h2>
     <p className="note">Use the Firebase account assigned to your branch. Collections can be captured offline after the session is established.</p>
     {error && <p className="form-error" role="alert">{error}</p>}
     <form className="portal-form" onSubmit={submit} noValidate>
