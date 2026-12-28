@@ -40,13 +40,17 @@ export interface FirebaseWebConfig { apiKey: string; authDomain: string; project
 export type HostConfig =
   | { status: "off" }
   | { status: "invalid"; problem: string }
-  | { status: "ready"; apiOrigin: string; firebase: FirebaseWebConfig; emulator: string | null; google: boolean; classicUrl: string | null; demoUrl: string | null };
+  | { status: "ready"; apiOrigin: string; firebase: FirebaseWebConfig; emulator: string | null; google: boolean; classicUrl: string | null; demoUrl: string | null; summaryUrl: string | null };
 type Env = Record<string, unknown>;
 const read = (env: Env, name: string) => { const v = env[name]; return typeof v === "string" ? v.trim() : ""; };
 
 /** An exact web address without a path. Wildcards, paths and credentials are refused, so the list means what it says. */
 function exactOrigin(value: string): string | null {
   try { const url = new URL(value); return !value.includes("*") && url.origin === value && !url.username ? value : null; } catch { return null; }
+}
+/** The one other address the workspace may ask: it writes the overdue note from totals. Unset, or anything unexpected, means no note. */
+function summaryAddress(value: string): string | null {
+  try { const url = new URL(value); return url.protocol === "https:" && url.pathname === "/api/public/overdue-summary" && url.href === value && !url.username && !url.search ? value : null; } catch { return null; }
 }
 /**
  * Decides whether this build may open the real workspace at this address.
@@ -73,14 +77,14 @@ export function resolveHost(env: Env, page: { origin: string; hostname: string; 
   if (loopback.has(page.hostname)) {
     try { localApiUrl(`${apiOrigin}/`); if (!emulator) throw new Error(); localApiUrl(`${emulator.replace(/\/+$/, "")}/`); } catch { return invalid("A page on this machine may only use a local Upfund API and the local sign-in emulator."); }
     if (!demoProject) return invalid("A page on this machine may only use a demo- sign-in project, never the live one.");
-    return { status: "ready", apiOrigin, firebase, emulator: emulator.replace(/\/+$/, ""), google, classicUrl, demoUrl };
+    return { status: "ready", apiOrigin, firebase, emulator: emulator.replace(/\/+$/, ""), google, classicUrl, demoUrl, summaryUrl: null };
   }
   if (emulator || demoProject) return invalid("The sign-in emulator may only be used on this machine.");
   if (page.protocol !== "https:" || !apiOrigin.startsWith("https://")) return invalid("Upfund may only be opened over https.");
   const allowed = read(env, "VITE_UPFUND_APP_ORIGINS").split(",").map((v) => exactOrigin(v.trim())).filter((v) => v !== null);
   if (!allowed.includes(page.origin)) return invalid("This address is not on the list of places Upfund may be opened from.");
   if (apiOrigin !== page.origin && !allowed.includes(apiOrigin)) return invalid("The Upfund API address is not on the configured list.");
-  return { status: "ready", apiOrigin, firebase, emulator: null, google, classicUrl, demoUrl };
+  return { status: "ready", apiOrigin, firebase, emulator: null, google, classicUrl, demoUrl, summaryUrl: summaryAddress(read(env, "VITE_UPFUND_SUMMARY_URL")) };
 }
 let host: HostConfig | undefined;
 export function hostConfig(): HostConfig {

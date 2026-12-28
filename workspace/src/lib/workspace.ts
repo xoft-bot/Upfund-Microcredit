@@ -6,6 +6,7 @@ import { toApiError, type ListName, type ListQuery, type ListRows, type Page, ty
 import { pageOf, sourcesFor, type ListSource } from "./api/list";
 import { isTrial, session } from "./api/mode";
 import { isUpfund } from "./api/upfund/config";
+import type { OverdueFigures } from "./overdue-summary";
 
 export * from "./api/contract";
 export { has, isTrial } from "./api/mode";
@@ -54,6 +55,8 @@ export const directoryQuery = { ...read("directory", (a) => a.directory()), ...s
 export const activityQuery = read("activity", (a) => a.activity());
 export const branchesQuery = { ...read("branches", (a) => a.branches()), ...steady };
 export const correctionsQuery = read("corrections", (a) => a.corrections());
+/** Asked once for the same totals in a visit: each request costs AI credits. */
+export const overdueTextQuery = (figures: OverdueFigures | null) => queryOptions({ queryKey: ["overdue-text", figures], enabled: figures !== null, retry: false, staleTime: Infinity, refetchOnWindowFocus: false, queryFn: () => call((a) => a.overdueText(figures!)) });
 export const bankQuery = read("bank", (a) => a.bank());
 export const messagesQuery = read("messages", (a) => a.messages());
 export const jobsQuery = read("jobs", (a) => a.jobs());

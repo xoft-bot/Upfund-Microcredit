@@ -40,8 +40,9 @@ function pick(name: ListName, src: ListSource, q: ListQuery): { rows: unknown[];
     const all = src.loans ?? [], phones = new Map((src.clients ?? []).map((c) => [c.id, c.phone]));
     const states = q.status ? loanStates[q.status] ?? [q.status] : null;
     const rows = all.filter((l) => (!q.id || l.id === q.id) && (!states || (states as readonly string[]).includes(l.status)) && (!q.product || l.productName === q.product) && (!q.clientId || l.clientId === q.clientId)
-      && (!q.assignedTo || l.officerId === q.assignedTo || l.collectorId === q.assignedTo) && (!q.dueBy || (l.nextDueOn !== null && l.nextDueOn <= q.dueBy)) && (!q.minDays || l.daysOverdue >= q.minDays) && matches(q.q, `${l.clientName} ${l.ref}`, phones.get(l.clientId)));
+      && (!q.assignedTo || l.officerId === q.assignedTo || l.collectorId === q.assignedTo) && (!q.dueBy || (l.nextDueOn !== null && l.nextDueOn <= q.dueBy)) && (!q.minDays || l.daysOverdue >= q.minDays) && (!q.maxDays || l.daysOverdue <= q.maxDays) && matches(q.q, `${l.clientName} ${l.ref}`, phones.get(l.clientId)));
     if (q.sort === "due") rows.sort((a, b) => rank[a.status] - rank[b.status] || (a.nextDueOn ?? "").localeCompare(b.nextDueOn ?? "") || a.id.localeCompare(b.id));
+    if (q.sort === "owed") rows.sort((a, b) => b.totalOutstanding - a.totalOutstanding || a.id.localeCompare(b.id));
     return { rows, amount: rows.reduce((s, l) => s + l.totalOutstanding, 0), counts: { all: all.length, overdue: count(all, (l) => l.status === "overdue") } };
   }
   if (name === "applications") {

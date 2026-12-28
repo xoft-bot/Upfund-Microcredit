@@ -11,7 +11,7 @@ def ok(t):
     global n; n += 1; print(f"check {n} ok: {t}")
 def part(v): return base64.urlsafe_b64encode(json.dumps(v).encode()).decode().rstrip("=")
 async def main():
-    asked, api, refused = [], [], []
+    asked, api, refused, notes = [], [], [], []
     known = {"on": True}
     async def answer(route):
         r = route.request; u = urlparse(r.url); now = int(time.time())
@@ -31,11 +31,18 @@ async def main():
                 if u.path == "/api/v1/session":
                     if not known["on"]: return await route.fulfill(status=403, json={"ok": False, "error": {"code": "USER_NOT_FOUND", "message": "No active Upfund user"}})
                     return await route.fulfill(json={"ok": True, "data": {"userId": "00000000-0000-4000-8000-000000000001", "role": "manager", "branchId": "00000000-0000-4000-8000-000000000002", "clientId": None, "permissions": []}})
+                if u.path == "/api/v1/reports/collector":
+                    late = [{"clientId": f"c{i}", "clientName": who, "loanId": f"l{i}", "daysOverdue": d, "overdueAmount": a, "routeCode": "R1", "oldestDueOn": "2026-12-20"} for i, (who, d, a) in enumerate([("Example One", 3, 850000), ("Example Two", 6, 420000), ("Example Three", 20, 900000)])]
+                    return await route.fulfill(json={"ok": True, "data": {"filters": {}, "targetProgress": {}, "routes": [], "assignedClientSchedules": [], "overdueWatchlist": late, "paymentMethods": [], "offlineQueue": []}})
                 return await route.fulfill(status=503, json={"ok": False, "error": {"code": "BACKEND_UNAVAILABLE", "message": "Not part of this check"}})
             f = DIST / u.path.lstrip("/")
             if f.is_dir(): f = f / "index.html"
             if not f.is_file(): f = DIST / "index.html"
             return await route.fulfill(body=f.read_bytes(), content_type=mimetypes.guess_type(f.name)[0] or "application/octet-stream")
+        if u.path == "/api/public/overdue-summary":
+            cors = {"access-control-allow-origin": SITE, "access-control-allow-headers": "authorization, content-type"}
+            if r.method == "OPTIONS": return await route.fulfill(status=204, headers=cors)
+            notes.append(r.post_data_json); return await route.fulfill(headers=cors, json={"text": "2 loans became overdue in the last 7 days."})
         refused.append(u.netloc); await route.abort()
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True); page = None
@@ -53,6 +60,8 @@ async def main():
             worker = json.loads((Path(__file__).resolve().parents[4] / "wrangler.jsonc").read_text())["vars"] if (Path(__file__).resolve().parents[4] / "wrangler.jsonc").exists() else None
             if worker: assert all(f"key={worker['FIREBASE_API_KEY']}" in a for a in asked); ok("the pages use the Worker's own Firebase project")
             await password.fill("right-password"); await go.click(); await expect(pg.get_by_role("navigation", name="Primary navigation")).to_be_visible(); assert all(t.startswith("Bearer ") for _, t in api); ok("the right password opens the redesigned workspace, and every request carries the person's own token")
+            note = pg.get_by_test_id("overdue-summary"); await expect(note).to_contain_text("2 loans became overdue in the last 7 days."); await expect(note).to_contain_text("Example One"); await expect(note).not_to_contain_text("Example Three")
+            assert notes and "Example" not in json.dumps(notes) and notes[0]["newAmount"] == 1270000 and notes[0]["allCount"] == 3, notes; ok("the overdue note is written from totals only: no name leaves Upfund")
             await pg.screenshot(path=str(OUT / "signed-in.png")); await pg.reload(); await expect(pg.get_by_role("navigation", name="Primary navigation")).to_be_visible(); ok("a reload keeps the person signed in")
             old = await pg.context.new_page(); await old.goto(SITE + "/"); await expect(old.get_by_text("Could not load your authorized workspace").or_(old.get_by_role("navigation").first)).to_be_visible(); assert urlparse(old.url).path == "/", old.url; ok("someone signed in can still open the original app, without a second sign-in"); await old.close()
             await pg.get_by_role("button", name="Sign out").click(); await expect(pg.get_by_role("heading", name="Sign in to Upfund")).to_be_visible(); ok("signing out returns to the sign-in screen")

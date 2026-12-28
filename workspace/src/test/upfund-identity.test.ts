@@ -33,6 +33,12 @@ describe("where the real workspace may open", () => {
     expect(resolveHost({ ...release, VITE_UPFUND_DEMO_PATH: "/demo/" }, here)).toMatchObject({ demoUrl: "/demo/" });
     expect(resolveHost({ ...release, VITE_UPFUND_DEMO_PATH: "//elsewhere.example" }, here)).toMatchObject({ demoUrl: null });
   });
+  it("sends overdue totals only to the exact summary address, and never from this machine", () => {
+    const at = "https://summary.example/api/public/overdue-summary";
+    expect(resolveHost({ ...release, VITE_UPFUND_SUMMARY_URL: at }, here)).toMatchObject({ summaryUrl: at });
+    for (const bad of ["http://summary.example/api/public/overdue-summary", "https://summary.example/elsewhere", `${at}?x=1`, ""]) expect(resolveHost({ ...release, VITE_UPFUND_SUMMARY_URL: bad }, here)).toMatchObject({ summaryUrl: null });
+    expect(resolveHost({ ...local, VITE_UPFUND_SUMMARY_URL: at }, machine)).toMatchObject({ summaryUrl: null });
+  });
   it("allows this machine with the emulator and a demo project", () => expect(resolveHost(local, machine).status).toBe("ready"));
   it("a verified connection still cannot be pointed elsewhere", () => expect(() => connectionUrl({ baseUrl: "https://other.example/", trustedOrigin: "https://upfund.example", getToken: async () => null })).toThrow());
 });

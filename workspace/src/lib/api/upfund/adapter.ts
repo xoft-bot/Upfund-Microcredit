@@ -2,8 +2,9 @@
 import { z } from "zod";
 import { createNative } from "./native";
 import { ApiError, type Application, type Client, type ListName, type ListQuery, type ListRows, type Page, type Payment, type WorkspaceApi } from "../contract";
-import { upfundConnection, type UpfundConnection } from "./config";
+import { hostConfig, upfundConnection, type UpfundConnection } from "./config";
 import { UpfundTransport } from "./transport";
+import { writeUpfundOverdueText } from "./overdue-text";
 import { applicationRow, clientRow, id, loose, moneyInput, paged, paymentRow, requestKey, sessionRow, text } from "./schemas";
 
 export const upfundBaseline = "c879be5b7c4bf8f065239140746281863d02b478";
@@ -51,8 +52,8 @@ export function createUpfund(config: UpfundConnection, fetcher: typeof fetch = f
   const branch = async () => { const b = native.scope.branchId ?? (home === undefined ? (await me()).branchId : home); if (!b) throw new ApiError("VALIDATION", "Choose a branch in the menu first."); return b; };
   async function page<K extends ListName>(name: K, q: ListQuery, signal?: AbortSignal): Promise<Page<ListRows[K]>> {
     if (name === "loans") missing("loans");
-    for (const key of ["clientId", "assignedTo", "dueBy", "minDays", "uncounted", "method"] as const) if (q[key] !== undefined && q[key] !== "" && q[key] !== false) missing(`filter ${key}`);
-    if (q.sort === "due") missing("due sorting");
+    for (const key of ["clientId", "assignedTo", "dueBy", "minDays", "maxDays", "uncounted", "method"] as const) if (q[key] !== undefined && q[key] !== "" && q[key] !== false) missing(`filter ${key}`);
+    if (q.sort === "due" || q.sort === "owed") missing("due sorting");
     if (name !== "applications" && (q.from || q.to || q.product)) missing("date or product filters on this list");
     const limit = Math.min(100, Math.max(1, Math.floor(q.limit))), offset = q.offset ?? 0;
     if (!Number.isInteger(offset) || offset < 0 || offset % limit) throw new ApiError("VALIDATION", "Use an aligned Upfund page offset.");
@@ -117,6 +118,7 @@ export function createUpfund(config: UpfundConnection, fetcher: typeof fetch = f
       await http.request(`/api/v1/payments/${encodeURIComponent(input.paymentId)}/reverse`, z.object({ reversalId: id, paymentId: id, created: z.boolean() }).passthrough(), { reason: input.reason, idempotencyKey: input.requestKey, branchId: await branch() });
       return { status: "reversed" };
     },
+    overdueText: (figures) => { const host = hostConfig(); return writeUpfundOverdueText(host.status === "ready" ? host.summaryUrl : null, config, figures); },
     markNotificationsRead: () => http.request("/api/v1/notifications/read-all", loose, {}),
   };
   const native = createNative(http, branch);

@@ -12,6 +12,8 @@ import {
 } from "./ui";
 import { AmountInput, Field, PhoneInput } from "./inputs";
 import { ClientPicker, LoanPicker, Picker, SearchField, StatSkeleton, useListState, useOne, usePage } from "./lists";
+import { NEW_OVERDUE_DAYS } from "@/lib/overdue-summary";
+import { OverdueSummary } from "./overdue-summary";
 import { ReceiptModal } from "./receipt";
 
 
@@ -29,6 +31,7 @@ export function OverviewPage() {
   // Each short list is asked for on its own, so opening the app never loads the whole book.
   const late = useQuery(pageQuery("loans", { status: "overdue", sort: "due", limit: 6 })), soon = useQuery(pageQuery("loans", { status: "active", sort: "due", limit: 4 }));
   const approved = useQuery(pageQuery("applications", { status: "approved", limit: 6 })), undecided = useQuery(pageQuery("applications", { status: "waiting", limit: 6 }));
+  const fresh = useQuery(pageQuery("loans", { status: "overdue", maxDays: NEW_OVERDUE_DAYS, sort: "owed", limit: 3 }));
   const activity = useQuery(activityQuery);
   const [tab, setTab] = useState<"todo" | "recent">(role === "Accountant" ? "recent" : "todo");
   useEffect(() => setTab(role === "Accountant" ? "recent" : "todo"), [role]);
@@ -42,6 +45,7 @@ export function OverviewPage() {
   const loanLink = (id: string, list: "/collections" | "/calendar") => (records ? { to: "/loans/$loanId" as const, params: { loanId: id } } : { to: list });
   const appLink = (id: string, list: "/disbursements" | "/approvals") => (records ? { to: "/applications/$applicationId" as const, params: { applicationId: id } } : { to: list });
   const overdue = (late.data?.rows ?? []).map((l) => ({ id: l.id, tone: "danger", title: l.clientName, sub: `Overdue ${l.daysOverdue} days · ${l.ref}`, value: money(l.totalOutstanding), link: loanLink(l.id, "/collections") }));
+  const newRows = (fresh.data?.rows ?? []).map((l) => ({ id: l.id, name: l.clientName, days: l.daysOverdue, amount: l.totalOutstanding }));
   const payouts = (approved.data?.rows ?? []).map((x) => ({ id: x.id, tone: "info", title: x.clientName, sub: "Approved · ready to pay out", value: money(x.requestedAmount), link: appLink(x.id, "/disbursements") }));
   const decisions = (undecided.data?.rows ?? []).map((x) => ({ id: x.id, tone: "warning", title: x.clientName, sub: "Waiting for a decision", value: money(x.requestedAmount), link: appLink(x.id, "/approvals") }));
   const upcoming = (soon.data?.rows ?? []).map((l) => ({ id: `d-${l.id}`, tone: "warning", title: l.clientName, sub: `Due ${dateLabel(l.nextDueOn)}`, value: money(l.nextDueAmount), link: loanLink(l.id, "/calendar") }));
@@ -90,6 +94,9 @@ export function OverviewPage() {
         { label: "Overdue", value: s.overdue_count, sub: compactMoney(s.overdue_amount), tone: "danger", to: "/collections", testId: "kpi-overdue" },
         { label: "Ready to pay out", value: s.ready_to_pay_out, sub: "applications", to: "/disbursements", testId: "kpi-ready" },
       ]} />
+
+      {fresh.data && late.data && <OverdueSummary rows={newRows} link={(r, children) => <Link {...loanLink(r.id, "/collections")}>{children}</Link>}
+        figures={fresh.data.total ? { newCount: fresh.data.total, newAmount: fresh.data.amount ?? 0, allCount: late.data.total, allAmount: late.data.amount ?? 0, largest: newRows.map(({ days, amount }) => ({ days, amount })) } : null} />}
 
       <section className="panel list-card">
         <div className="segmented" role="tablist">

@@ -12,7 +12,7 @@ const store = "upfund-trial-state", sizeStore = "upfund-trial-size";
 export const largeBook = 2000;
 type Call = keyof EngineApi | "page";
 const reads = new Set<Call>(["page", "me", "summary", "products", "clients", "applications", "loans", "payments", "calendar", "reconciliations", "notifications", "audit", "journal", "finance", "settings",
-  "reversalRequests", "parTrend", "scorecard", "allocationExample", "directory", "statement", "activity", "team", "branches", "clientRecord", "applicationRecord", "loanRecord", "receipt", "quote", "corrections", "bank", "financials", "messages", "jobs"]);
+  "reversalRequests", "parTrend", "scorecard", "allocationExample", "directory", "statement", "activity", "overdueText", "team", "branches", "clientRecord", "applicationRecord", "loanRecord", "receipt", "quote", "corrections", "bank", "financials", "messages", "jobs"]);
 
 function load(): TrialEngine {
   try {

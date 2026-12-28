@@ -4,8 +4,10 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { originalApi, toApiError } from "@/lib/workspace";
 import { hostConfig } from "@/lib/api/upfund/config";
+import { newlyOverdue } from "@/lib/overdue-summary";
 import { SearchField } from "./lists";
-import { Action, cell, counted, fromOriginalAddress, NativeTable, Pager, RecordLink, roleIs, Section, State, Tabs, text, useOriginal, useOriginalSearch, type ScreenProps } from "./original-parts";
+import { OverdueSummary } from "./overdue-summary";
+import { Action, amount, cell, counted, fromOriginalAddress, NativeTable, Pager, RecordLink, roleIs, Section, State, Tabs, text, useOriginal, useOriginalSearch, type ScreenProps } from "./original-parts";
 import { payable } from "./original-forms";
 import { queueCount, useCounts } from "./original-records";
 import { compactMoney, dateLabel, EmptyState, kampalaToday, money, PageIntro, relativeTime, StatRow } from "./ui";
@@ -50,11 +52,22 @@ export function OriginalOverview({ me, open }: ScreenProps) {
         { label: "PAR 30", value: `${(r.par30.ratio * 100).toFixed(1)}%`, sub: money(r.par30.amount), tone: r.par30.amount ? "danger" : "success" }, { label: "PAR 90", value: `${(r.par90.ratio * 100).toFixed(1)}%`, sub: money(r.par90.amount), tone: r.par90.amount ? "danger" : "success" },
         { label: "Clients", value: m?.clients ?? "…" }, { label: "Applications", value: m?.applications ?? "…" },
       ] : m ? [{ label: "Clients", value: m.clients }, { label: "Applications", value: m.applications }, { label: "Submitted", value: m.submittedApplications }, { label: "Loan products", value: m.products }] : []} />}
+      {roleIs(me, "admin", "manager", "officer", "collector") && <NewOverdue me={me} />}
       {work.length > 0 && <Section title="To do"><State query={counts} shape="list">{() => waiting.every((c) => !c.n) ? <p className="list-empty">Nothing is waiting for you.</p> : <ul className="simple-list">{waiting.filter((c) => c.n).map((c) => <li key={c.label}><Link to="/upfund" search={{ section: c.section, ...(c.queue ? { queue: c.queue } : {}) }}><span className={`dot dot-${c.tone}`} /><span><strong>{c.label}</strong><small>{c.hint}</small></span><b>{c.n}</b></Link></li>)}</ul>}</State></Section>}
       {collector && <AssignedLoans me={me} open={open} />}
       {marketing && <OriginalProducts me={me} open={open} plain />}
     </div>
   );
+}
+
+/** Upfund's own collector report is the only list with days late and the amount overdue. It covers one branch and assigned clients. */
+function NewOverdue({ me }: { me: ScreenProps["me"] }) {
+  const q = useOriginal(["new-overdue"], async (a) => (roleIs(me, "admin") && !a.scope.branchId ? null : (await a.collectorReport()).overdueWatchlist));
+  if (q.data === null) return <Section title="New overdue loans"><p className="list-empty">Choose a branch in the menu to see its new overdue loans.</p></Section>;
+  return <State query={q} shape="list">{(list) => {
+    const all = (list ?? []).map((r) => ({ id: text(r["loanId"]), name: text(r["clientName"]), days: amount(r["daysOverdue"]) ?? 0, amount: amount(r["overdueAmount"]) ?? 0 }));
+    return <OverdueSummary {...newlyOverdue(all)} note="Covers clients assigned to a collector." link={(r, children) => <Link to="/upfund" search={{ section: "loans", id: r.id }}>{children}</Link>} />;
+  }}</State>;
 }
 
 // ---------------------------------------------------------------- Identity checks
