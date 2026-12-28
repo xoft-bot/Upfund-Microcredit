@@ -40,7 +40,7 @@ const overdueSchedulerIntervalMs = Number(process.env.OVERDUE_SCHEDULER_INTERVAL
 const overdueSchedulerActorUserId = process.env.OVERDUE_SCHEDULER_ACTOR_USER_ID;
 let overdueSchedulerTimer: NodeJS.Timeout | undefined;
 
-if (overdueSchedulerEnabled && overdueSchedulerActorUserId && Number.isInteger(overdueSchedulerIntervalMs) && overdueSchedulerIntervalMs >= 60_000) {
+if (overdueSchedulerEnabled && Number.isInteger(overdueSchedulerIntervalMs) && overdueSchedulerIntervalMs >= 60_000) {
   const runScheduledOverdueDetection = async () => {
     try {
       const result = await runOverdueDetectionCycle({ actorUserId: overdueSchedulerActorUserId });
@@ -53,7 +53,7 @@ if (overdueSchedulerEnabled && overdueSchedulerActorUserId && Number.isInteger(o
   overdueSchedulerTimer.unref();
   void runScheduledOverdueDetection();
 } else if (overdueSchedulerEnabled) {
-  app.log.error('overdue detection scheduler requires an actor user id and an interval of at least 60000ms');
+  app.log.error('overdue detection scheduler requires an interval of at least 60000ms');
 }
 
 const shutdown = async () => {

@@ -9,6 +9,7 @@
 		"crons": ["0 0 */3 * *", "0 * * * *"]
 	},
 	"vars": {
+		"OVERDUE_SCHEDULER_ENABLED": "true",
 		"FIREBASE_PROJECT_ID": "upfundmicrocredit",
 		"FIREBASE_API_KEY": "AIzaSyAFphUfaJcA1NRbUYxHZLeCpVbpqqtGmCU"
 	},

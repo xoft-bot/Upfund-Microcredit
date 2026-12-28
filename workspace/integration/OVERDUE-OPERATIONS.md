@@ -15,17 +15,21 @@ A loan completes only after principal and all open scheduled components are paid
 
 ## Server setup required
 
-For the Cloudflare Worker, the project now declares an hourly
+For the Cloudflare Worker, the project declares an hourly
 `0 * * * *` scheduled event alongside the existing keepalive event.
-Overdue processing runs only when `OVERDUE_SCHEDULER_ENABLED` is `true` and
-`OVERDUE_SCHEDULER_ACTOR_USER_ID` is set to the existing Upfund database user
-ID designated for automated audit records. The ID must reference a real
-user row. These values must be present in the Worker environment. They have
-not been set in any live environment by this change.
+The release configuration enables it with `OVERDUE_SCHEDULER_ENABLED=true`.
+An optional `OVERDUE_SCHEDULER_ACTOR_USER_ID` can identify an existing user
+if required. By default, automated audit events have a null user and
+`metadata.source=overdue_scheduler`, avoiding attribution to a staff member.
+No live setting has been changed by committing this configuration.
 
-For the long-running Node server, the same two settings enable its scheduler.
+For the long-running Node server, set `OVERDUE_SCHEDULER_ENABLED=true`.
 `OVERDUE_SCHEDULER_INTERVAL_MS` defaults to 3600000 and must be at least
 60000. Do not run both schedulers unnecessarily.
+
+Before publishing, run the read-only financial exception report against the
+verified production database, establish a restorable backup, and review the
+results. A completed build does not establish that this step has happened.
 
 After a separately approved release, check the scheduled-event logs for
 `overdue_detection_completed` and its processed/transitioned counts.

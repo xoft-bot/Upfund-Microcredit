@@ -126,10 +126,9 @@ export default {
           if (result.rows[0]?.ok !== 1) throw new Error('DATABASE_HEALTH_CHECK_FAILED');
           console.info('database_keepalive_succeeded');
           if (event.cron === '0 * * * *' && env.OVERDUE_SCHEDULER_ENABLED === 'true') {
-            if (!env.OVERDUE_SCHEDULER_ACTOR_USER_ID) throw new Error('OVERDUE_SCHEDULER_ACTOR_REQUIRED');
             const { runOverdueDetectionCycle } = await import('../server/src/jobs/overdueDetectionCron.js');
             const result = await runWithDatabasePool(requestPool, () => runOverdueDetectionCycle({
-              actorUserId: env.OVERDUE_SCHEDULER_ACTOR_USER_ID!,
+              actorUserId: env.OVERDUE_SCHEDULER_ACTOR_USER_ID ?? null,
               asOf: new Date(event.scheduledTime),
             }));
             console.info('overdue_detection_completed', result);

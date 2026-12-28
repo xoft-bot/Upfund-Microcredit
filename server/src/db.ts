@@ -127,7 +127,7 @@ export async function withAdvisoryLock<T>(key: string, fn: () => Promise<T>): Pr
 export async function insertAuditEvent(
   client: DbClient,
   input: {
-    actorUserId: string;
+    actorUserId: string | null;
     action: string;
     entityType: string;
     entityId?: string | null;

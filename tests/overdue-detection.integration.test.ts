@@ -33,14 +33,14 @@ suite('overdue detection against PostgreSQL', () => {
   afterAll(async () => { await db.end(); });
 
   it('marks first-payment and partially paid loans once, excluding approved and future loans', async () => {
-    const first = await runOverdueDetectionCycle({ actorUserId: actor, asOf });
+    const first = await runOverdueDetectionCycle({ asOf });
     expect(first.transitioned).toBe(2);
     const rows = await db.query('SELECT id, status FROM loans WHERE id = ANY($1::uuid[])', [Object.values(ids)]);
     expect(Object.fromEntries(rows.rows.map((r) => [r.id, r.status]))).toEqual({
       [ids.first]: 'overdue', [ids.partial]: 'overdue', [ids.approved]: 'approved', [ids.future]: 'active',
     });
     expect((await runOverdueDetectionCycle({ actorUserId: actor, asOf })).transitioned).toBe(0);
-    const audit = await db.query("SELECT count(*)::int AS n FROM audit_events WHERE action='loan.status.overdue' AND entity_id = ANY($1::uuid[])", [[ids.first, ids.partial]]);
+    const audit = await db.query("SELECT count(*)::int AS n FROM audit_events WHERE action='loan.status.overdue' AND actor_user_id IS NULL AND metadata->>'source'='overdue_scheduler' AND entity_id = ANY($1::uuid[])", [[ids.first, ids.partial]]);
     expect(audit.rows[0].n).toBe(2);
   });
 });
