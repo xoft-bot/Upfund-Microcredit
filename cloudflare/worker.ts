@@ -73,7 +73,7 @@ export default {
     // The demo is a separate client application. Serve its own entry document on
     // direct visits and reloads of its client-side routes.
     if (request.method === 'GET' && (url.pathname === '/demo' || url.pathname.startsWith('/demo/')) && !url.pathname.split('/').at(-1)?.includes('.')) {
-      const entry = new URL('/demo/index.html', url);
+      const entry = new URL('/demo/', url);
       return env.ASSETS.fetch(new Request(entry, request));
     }
     if (!isApiRequest(url)) return env.ASSETS.fetch(request);
