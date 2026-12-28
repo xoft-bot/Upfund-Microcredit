@@ -106,7 +106,7 @@ function outcome(action: OriginalAction, result: unknown): Done {
   if (action === "createApplication") return { text: "Draft saved.", link: { section: "applications", id, label: "Open application" } };
   if (action === "decideApplication" && typeof r["loanId"] === "string") return { text: "Approved. The loan is ready to pay out.", link: { section: "loans", id: r["loanId"], label: "Open loan" } };
   if (action === "importClients") return { text: r["created"] === false ? "This file was already imported. Nothing was added twice." : `${String(r["importedCount"])} clients imported.` };
-  if (action === "disburse") return { text: r["created"] === false ? "This loan was already paid out. It was not paid twice." : "Paid out. The instalments are ready." };
+  if (action === "disburse") return { text: r["created"] === false ? "This loan was already paid out. It was not paid twice." : "Paid out successfully." };
   if (action === "reversePayment") return { text: r["created"] === false ? "This payment was already reversed." : "Payment reversed. The loan is back to where it was." };
   if (action === "postBatch" || action === "decideBatch") return { text: r["status"] === "variance" ? "Batch sent for review: the amounts differ. Another manager must decide." : `Batch ${status}.` };
   return { text: status ? `Saved. Now ${status}.` : "Saved." };

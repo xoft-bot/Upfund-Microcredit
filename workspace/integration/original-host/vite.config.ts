@@ -5,14 +5,14 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, normalizePath, type Plugin } from "vite";
 
 const here = fileURLToPath(new URL(".", import.meta.url)), project = resolve(here, "../.."), inside = existsSync(resolve(project, "../cloudflare/worker.ts")), source = process.env["UPFUND_SOURCE"] ?? (inside ? resolve(project, "..") : undefined);
 const outDir = source ? resolve(source, "client/dist/upfund") : resolve(project, "dist-upfund");
 
 /** Real records only: Lovable Cloud, the demo and its invented people are replaced by a module that refuses, and the build fails if one gets in. */
 function realRecordsOnly(): Plugin {
-  const barred = [resolve(project, "src/lib/api/cloud"), resolve(project, "src/lib/api/trial"), resolve(project, "src/integrations")];
+  const barred = [resolve(project, "src/lib/api/cloud"), resolve(project, "src/lib/api/trial"), resolve(project, "src/integrations")].map(normalizePath);
   const refuses = "\0not-in-this-build";
   return {
     name: "real-records-only", enforce: "pre",

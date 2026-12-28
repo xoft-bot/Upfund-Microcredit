@@ -1,10 +1,10 @@
 # The redesigned Upfund workspace
 
-New staff screens on Upfund's own Worker, API, database, business rules and accounts. Everything is inside this folder; outside it, only the root `vitest.config.ts` changed, so the root test run leaves this folder to its own runner. No migration, Worker, API, wrangler or original-client file is changed.
+New staff screens on Upfund's own Worker, API, database, business rules and accounts. The root build now also builds this workspace after the original client. No migration, Worker, API or original-client file is changed.
 
 - Written against `c879be5b7c4bf8f065239140746281863d02b478`
 - Screens → addresses: [API-MAPPING.md](integration/API-MAPPING.md) · Rules to know before launch: [FINANCIAL-DIFFERENCES.md](integration/FINANCIAL-DIFFERENCES.md) · Optional additions: [BACKEND-REQUIREMENTS.md](integration/BACKEND-REQUIREMENTS.md)
-- Merging this folder does not put the workspace online: the ordinary build and deploy never include it. Going online is the separate Release step below.
+- The build includes the workspace under `client/dist/upfund/`. Publishing remains a separate release action.
 
 ## How it fits
 The workspace is built as plain files into `client/dist/upfund/` of this repository. The same Worker then serves the original app at `/`, the API at `/api`, and this workspace at `/upfund/`. The original app stays available, and is still the place for saving collections on a phone without a connection.
@@ -22,11 +22,11 @@ The workspace is built as plain files into `client/dist/upfund/` of this reposit
 The build replaces the demo and Lovable Cloud code with a module that refuses, and fails if any of it gets in.
 
 ## Run it on your machine
-Needs Node 22+, bun, and the original with its packages installed. Nothing here can reach a live service: the sign-in is Google's emulator with a `demo-` project, and the database lives in memory. Commands start in `workspace/`.
+Use Node 20.19+ or 22.12+, bun, and the original with its packages installed. The local test database lives in memory. Commands start in `workspace/`.
 
 ```sh
-# The original's lock file and its pnpm settings disagree, so a frozen install is refused; this one must not be committed.
-(cd .. && npx pnpm@10.26.1 install --no-frozen-lockfile --ignore-scripts && git restore pnpm-lock.yaml pnpm-workspace.yaml)
+# Install the original repository's locked dependencies.
+(cd .. && npx pnpm@10.26.1 install --frozen-lockfile --ignore-scripts)
 bun install --frozen-lockfile --ignore-scripts
 (cd integration/local-original && npm install --ignore-scripts --no-package-lock)
 
@@ -60,10 +60,9 @@ Before:
 3. Confirm the live database is at migration 032, has an allocation policy and four capital pools per branch, and has a restorable backup. This workspace needs no migration.
 4. Settle the points marked in bold in FINANCIAL-DIFFERENCES.md.
 
-Build and rehearse, from the repository root at the approved commit:
+Build and rehearse from the repository root at the approved commit. Install the workspace dependencies first. The root production build now builds both frontends in order.
 ```sh
 npx pnpm@10.26.1 run build:cloudflare:production
-(cd workspace && bunx vite build --config integration/original-host/vite.config.ts --mode release)
 npx wrangler@4 deploy --dry-run       # packages everything, sends nothing
 ```
 Order matters: the original's build empties `client/dist` first. Deploying is the original's own `wrangler deploy`, by its owner.

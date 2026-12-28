@@ -13,7 +13,8 @@
     "dev:client": "vite --config client/vite.config.ts",
     "start": "NODE_ENV=production node dist/server/server/src/index.js",
     "build:server": "tsc -p tsconfig.server.json",
-    "build": "tsc -p tsconfig.json && pnpm run build:server && vite build --config client/vite.config.ts",
+    "build": "tsc -p tsconfig.json && pnpm run build:server && vite build --config client/vite.config.ts && pnpm run build:workspace",
+    "build:workspace": "node scripts/build-workspace.mjs",
     "typecheck:libs": "pnpm --filter @workspace/api-client-react exec tsc --build && pnpm --filter @workspace/api-zod exec tsc --build && pnpm --filter @workspace/db exec tsc --build",
     "typecheck:artifacts": "pnpm run typecheck:libs && pnpm --filter @workspace/upfund-microcredit run typecheck && pnpm --filter @workspace/api-server run typecheck",
     "lint": "eslint client/src server/src shared tests",
@@ -29,7 +30,7 @@
     "db:seed": "tsx server/src/db/seed.ts",
     "db:seed:defaults": "tsx server/src/db/seed-defaults.ts",
     "build:cloudflare": "node --env-file=.env.beta scripts/check-beta-env.mjs && pnpm run build:server && pnpm exec tsc -p tsconfig.json && pnpm exec vite build --config client/vite.config.ts --mode beta",
-    "build:cloudflare:production": "node node_modules/typescript/bin/tsc -p tsconfig.server.json && node node_modules/typescript/bin/tsc -p tsconfig.json && node node_modules/vite/bin/vite.js build --config client/vite.config.ts --configLoader runner --mode production",
+    "build:cloudflare:production": "node node_modules/typescript/bin/tsc -p tsconfig.server.json && node node_modules/typescript/bin/tsc -p tsconfig.json && node node_modules/vite/bin/vite.js build --config client/vite.config.ts --configLoader runner --mode production && node scripts/build-workspace.mjs",
     "cloudflare:dev": "pnpm run build:cloudflare && npx --yes wrangler@4.177.0 dev",
     "cloudflare:deploy": "npm run build:cloudflare:production && npm exec --yes --package=wrangler@4.177.0 -- wrangler deploy"
   },

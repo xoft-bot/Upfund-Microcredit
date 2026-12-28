@@ -48,6 +48,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Install workspace build dependencies
+        working-directory: workspace
+        run: npm exec --yes --package=bun@1.5.0 -- bun install --frozen-lockfile --ignore-scripts
+
       - name: Typecheck
         run: pnpm run typecheck
 

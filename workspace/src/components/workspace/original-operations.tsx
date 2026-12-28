@@ -141,7 +141,7 @@ export function OriginalProducts({ me, open, plain }: ScreenProps & { plain?: bo
   const q = admin ? full : { ...portal, data: portal.data?.products };
   const list = <State query={q}>{(d) => <NativeTable label="Loan products" rows={d} columns={[["name", "Product"], ["annualRatePercent", "Yearly rate"], ["installments", "Instalments"], ["repaymentCycle", "Paid"], ["gracePeriodDays", "Grace days"], ["active", "Offered"]]} open={(r) => <Action small action="saveProductTerms" me={me} open={open} initial={{ ...Object.fromEntries(["annualRatePercent", "installments", "repaymentCycle", "gracePeriodDays"].map((k) => [k, text(r[k])])), productId: text(r["id"]), about: text(r["name"]) }} />} />}</State>;
   if (plain) return <Section title="Loan products">{list}</Section>;
-  return <div className="content-stack"><PageIntro title="Loan products" /><section className="panel list-card">{list}</section><p className="panel-note">Upfund holds no amount limits or fees for a product, and has no repayment calculator. Instalments appear on the loan once it is paid out.</p></div>;
+  return <div className="content-stack"><PageIntro title="Loan products" /><section className="panel list-card">{list}</section><p className="panel-note">Upfund holds no amount limits or fees for a product, and has no repayment calculator. Instalments appear on the loan after approval.</p></div>;
 }
 
 // ---------------------------------------------------------------- Notifications
